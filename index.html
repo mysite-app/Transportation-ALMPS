@@ -1,0 +1,3374 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة النقل المدرسي - مدرسة المنيرة الخاصة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Pro Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- SheetJS (Excel) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- Google Font: Tajawal -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        muneera: {
+                            50: '#F0F9FF',
+                            100: '#E0F2FE',
+                            500: '#0284C7',
+                            600: '#0369A1',
+                            700: '#075985',
+                            800: '#0C4A6E',
+                            900: '#082F49',
+                        },
+                        accent: {
+                            50: '#ECFDF5',
+                            500: '#10B981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        darkslate: {
+                            800: '#1E293B',
+                            900: '#0F172A',
+                            950: '#090D16',
+                        }
+                    },
+                    fontFamily: {
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { font-family: 'Tajawal', sans-serif; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F8FAFC; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+        @keyframes fadeInScale { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+        @keyframes pulseGlow { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.15); } }
+
+        .card-modern {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 18px;
+            padding: 22px;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+        }
+        .card-modern:hover {
+            border-color: #BAE6FD;
+            box-shadow: 0 12px 30px -4px rgba(2, 132, 199, 0.09);
+        }
+
+        .btn-muneera {
+            background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+            color: #FFFFFF;
+            padding: 9px 18px;
+            border-radius: 12px;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.22);
+            cursor: pointer;
+            border: none;
+        }
+        .btn-muneera:hover {
+            background: linear-gradient(135deg, #0369A1 0%, #075985 100%);
+            transform: translateY(-1.5px);
+            box-shadow: 0 6px 16px rgba(2, 132, 199, 0.32);
+        }
+
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 7px;
+            border-radius: 10px;
+            transition: all 0.15s ease;
+            min-width: 32px;
+            min-height: 32px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .btn-action:hover { transform: translateY(-1px); }
+        .btn-edit { background: #E0F2FE; color: #0284C7; border-color: #BAE6FD; }
+        .btn-edit:hover { background: #0284C7; color: #FFFFFF; }
+        .btn-delete { background: #FEF2F2; color: #EF4444; border-color: #FECACA; }
+        .btn-delete:hover { background: #EF4444; color: #FFFFFF; }
+        .btn-sibling { background: #ECFDF5; color: #059669; border-color: #A7F3D0; }
+        .btn-sibling:hover { background: #059669; color: #FFFFFF; }
+        .btn-comment { background: #F1F5F9; color: #334155; border-color: #CBD5E1; }
+        .btn-comment:hover { background: #334155; color: #FFFFFF; }
+
+        .input-modern {
+            background: #FFFFFF;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 11px;
+            padding: 9px 13px;
+            transition: all 0.15s ease;
+            font-size: 13px;
+            width: 100%;
+            color: #0F172A;
+        }
+        .input-modern:focus {
+            border-color: #0284C7;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+            outline: none;
+        }
+
+        .sidebar-dark {
+            background: linear-gradient(180deg, #090D16 0%, #0F172A 100%);
+            border-left: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 15px;
+            border-radius: 13px;
+            color: #94A3B8;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            margin-bottom: 4px;
+        }
+        .sidebar-item:hover {
+            color: #FFFFFF;
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateX(-4px);
+        }
+        .sidebar-item.active {
+            color: #FFFFFF;
+            background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
+            font-weight: 700;
+        }
+        .sidebar-item.active .badge-count {
+            background: rgba(255, 255, 255, 0.22);
+            color: #FFFFFF;
+        }
+        .badge-count {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #94A3B8;
+            font-family: monospace;
+            font-weight: 700;
+        }
+
+        .status-badge {
+            padding: 4px 9px; border-radius: 9999px;
+            font-size: 11px; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .badge-expired { background: #FEF2F2; color: #DC2626; border: 1px solid #FCA5A5; }
+        .badge-warning { background: #FFFBEB; color: #B45309; border: 1px solid #FCD34D; }
+        .badge-valid { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+
+        .bulk-bar {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(140%);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 40;
+        }
+        .bulk-bar.show { transform: translateX(-50%) translateY(0); }
+
+        .custom-checkbox {
+            width: 17px;
+            height: 17px;
+            border-radius: 5px;
+            border: 1.5px solid #94A3B8;
+            cursor: pointer;
+            accent-color: #0284C7;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #10B981;
+            animation: pulseGlow 2s infinite;
+        }
+
+        @media print {
+            body * { visibility: hidden; }
+            #printableManifest, #printableManifest * { visibility: visible; }
+            #printableManifest { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased font-tajawal selection:bg-muneera-500 selection:text-white">
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-darkslate-950/70 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 flex flex-col items-center shadow-2xl border border-slate-100 max-w-xs text-center" style="animation: fadeInScale 0.2s ease;">
+            <div class="w-9 h-9 border-3 border-slate-200 border-t-muneera-600 rounded-full animate-spin mb-3"></div>
+            <p id="loadingText" class="text-slate-800 font-bold text-xs">جاري المزامنة مع المنظومة السحابية...</p>
+        </div>
+    </div>
+
+    <!-- Notifications Container -->
+    <div id="notificationsContainer" class="fixed top-5 left-5 z-50 space-y-2 max-w-sm"></div>
+
+    <!-- Sidebar Overlay Mobile -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-darkslate-950/60 backdrop-blur-xs z-30 lg:hidden hidden"></div>
+
+    <!-- ========================================== -->
+    <!-- LOGIN SCREEN -->
+    <!-- ========================================== -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-darkslate-950 via-slate-900 to-muneera-900 p-4">
+        <div class="bg-white p-8 sm:p-10 rounded-3xl shadow-2xl w-full max-w-md border border-slate-100 relative overflow-hidden" style="animation: fadeInScale 0.35s ease-out;">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-muneera-500 via-sky-500 to-accent-500"></div>
+            
+            <div class="text-center mb-7">
+                <div id="loginLogoPreview" class="mx-auto h-20 w-20 bg-sky-50 rounded-2xl flex items-center justify-center mb-3 border border-sky-100 shadow-sm overflow-hidden p-1">
+                    <i class="fas fa-school-flag text-3xl text-muneera-600" id="loginLogoDefaultIcon"></i>
+                    <img id="loginLogoImg" class="h-full w-full object-contain hidden" alt="لوجو المدرسة">
+                </div>
+                <h1 class="text-xl font-black text-slate-900" id="loginSchoolTitle">مدرسة المنيرة الخاصة</h1>
+                <p class="text-sky-700 text-xs font-bold mt-0.5">منظومة إدارة النقل والمواصلات المدرسية</p>
+                <p class="text-slate-400 mt-1 text-[11px]">المنصة السحابية المحدثة لإدارة وتوزيع الأسطول والطلاب</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">اسم المستخدم</label>
+                    <div class="relative">
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"><i class="fas fa-user-shield text-xs"></i></span>
+                        <input type="text" id="username" class="input-modern pr-10" placeholder="اسم المستخدم" required>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور</label>
+                    <div class="relative">
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"><i class="fas fa-key text-xs"></i></span>
+                        <input type="password" id="password" class="input-modern pr-10" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+
+                
+                <button type="submit" class="w-full btn-muneera py-3.5 justify-center text-sm font-bold mt-2">
+                    <i class="fas fa-sign-in-alt ml-1"></i> تسجيل الدخول للنظام
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MAIN APPLICATION -->
+    <!-- ========================================== -->
+    <div id="mainApp" class="hidden min-h-screen flex flex-col">
+        
+        <!-- Top Navbar -->
+        <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-20 shadow-xs">
+            <div class="px-4 sm:px-6">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex items-center space-x-3 space-x-reverse">
+                        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors">
+                            <i class="fas fa-bars-staggered text-lg"></i>
+                        </button>
+                        
+                        <div id="headerLogoContainer" class="h-10 w-10 bg-gradient-to-tr from-muneera-600 to-sky-500 rounded-xl flex items-center justify-center text-white shadow-sm overflow-hidden p-0.5">
+                            <i class="fas fa-bus-school text-lg" id="headerDefaultIcon"></i>
+                            <img id="headerLogoImg" class="h-full w-full object-contain hidden" alt="لوجو">
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-sm sm:text-base font-black text-slate-900" id="navSchoolName">مدرسة المنيرة الخاصة</h1>
+                                <span class="text-slate-300">|</span>
+                                <span class="text-xs font-bold text-slate-500 hidden md:inline">إدارة النقل المدرسي</span>
+                                <span id="userRoleBadge" class="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-muneera-700 text-white">مسؤول النقل</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
+                                <span class="live-dot"></span>
+                                <span>متصل بالسحابة Firebase</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-3 space-x-reverse">
+                        <div class="hidden md:flex items-center bg-slate-100 rounded-xl px-3 py-1.5 border border-slate-200 text-xs text-slate-600 font-medium">
+                            <i class="far fa-calendar-check ml-1.5 text-muneera-600"></i>
+                            <span id="currentDateDisplay">اليوم</span>
+                        </div>
+                        
+                        <!-- Settings button in navbar: ONLY for Transport Officer -->
+                        <button onclick="showSection('settings')" class="p-2 text-slate-500 hover:text-muneera-600 hover:bg-sky-50 rounded-xl transition-all admin-only-block" title="الإعدادات">
+                            <i class="fas fa-cog text-base"></i>
+                        </button>
+
+                        <span id="usernameDisplay" class="text-slate-700 hidden sm:block font-bold text-xs bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200"></span>
+                        
+                        <button id="logoutBtn" class="text-rose-600 hover:text-white hover:bg-rose-600 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border border-rose-200 flex items-center gap-1">
+                            <i class="fas fa-arrow-right-from-bracket"></i> <span class="hidden sm:inline">خروج</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex flex-1">
+            <!-- Sidebar -->
+            <aside id="sidebar" class="sidebar-dark fixed lg:static top-0 right-0 h-screen lg:h-auto w-64 z-40 lg:z-10 transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out overflow-y-auto flex flex-col p-4">
+                <div class="lg:hidden flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+                    <div class="flex items-center gap-2 text-white">
+                        <i class="fas fa-bus-school text-sky-400"></i>
+                        <span class="font-bold text-sm">مدرسة المنيرة الخاصة</span>
+                    </div>
+                    <button id="closeSidebar" class="text-slate-400 hover:text-white p-1">
+                        <i class="fas fa-times text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-3 mb-2">أقسام المنظومة</div>
+                
+                <nav class="space-y-1 flex-1">
+                    <div class="sidebar-item active" data-section="dashboard">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-chart-line w-4 text-center"></i>
+                            <span>لوحة التحكم الرئيسية</span>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-item" data-section="students">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-user-graduate w-4 text-center"></i>
+                            <span>الطلاب وتوزيع النقل</span>
+                        </div>
+                        <span class="badge-count" id="countSidebarStudents">0</span>
+                    </div>
+
+                    <div class="sidebar-item" data-section="tripManifests">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-route w-4 text-center text-sky-400"></i>
+                            <span class="text-sky-200">كشوفات الرحلات للمناطق</span>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-item" data-section="attendance">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-calendar-check w-4 text-center text-emerald-400"></i>
+                            <span class="font-bold text-emerald-300">التحضير والغياب اليومي</span>
+                        </div>
+                        <span class="badge-count bg-emerald-500/20 text-emerald-300" id="countSidebarAttendance">اليوم</span>
+                    </div>
+
+                    <div class="sidebar-item" data-section="supervisors">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-user-tie w-4 text-center"></i>
+                            <span>تصاريح المشرفات</span>
+                        </div>
+                        <span class="badge-count" id="countSidebarSupervisors">0</span>
+                    </div>
+
+                    <div class="sidebar-item" data-section="drivers">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-id-card w-4 text-center"></i>
+                            <span>تصاريح السائقين</span>
+                        </div>
+                        <span class="badge-count" id="countSidebarDrivers">0</span>
+                    </div>
+
+                    <div class="sidebar-item" data-section="buses">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-bus-alt w-4 text-center"></i>
+                            <span>الحافلات وتراخيص DOT</span>
+                        </div>
+                        <span class="badge-count" id="countSidebarBuses">0</span>
+                    </div>
+
+                    <div class="sidebar-item" data-section="fuel">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-gas-pump w-4 text-center"></i>
+                            <span>الوقود والديزل</span>
+                        </div>
+                        <span class="badge-count" id="countSidebarFuel">0</span>
+                    </div>
+
+                    <div class="sidebar-item" data-section="maintenance">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-screwdriver-wrench w-4 text-center"></i>
+                            <span>سجلات الصيانة</span>
+                        </div>
+                        <span class="badge-count" id="countSidebarMaintenance">0</span>
+                    </div>
+
+                    <div class="sidebar-item" data-section="resignations">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-user-xmark w-4 text-center"></i>
+                            <span>الإجازات والاستقالات</span>
+                        </div>
+                        <span class="badge-count" id="countSidebarResignations">0</span>
+                    </div>
+
+                    <div class="sidebar-item" data-section="managerInquiries">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-comments-dollar w-4 text-center"></i>
+                            <span>توجيهات الإدارة</span>
+                        </div>
+                        <span class="badge-count" id="countSidebarInquiries">0</span>
+                    </div>
+
+                    <!-- Settings in Sidebar: ONLY for Transport Officer (admin-only-block) -->
+                    <div class="sidebar-item admin-only-block" data-section="settings">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fas fa-sliders w-4 text-center text-amber-400"></i>
+                            <span class="text-amber-200 font-bold">الإعدادات وتغيير الحسابات</span>
+                        </div>
+                    </div>
+                </nav>
+
+                <div class="pt-4 mt-4 border-t border-slate-800 text-[11px] text-slate-500 text-center">
+                    مدرسة المنيرة الخاصة © 2026
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28">
+
+                <!-- DASHBOARD SECTION -->
+                <div id="dashboard" class="section">
+                    <!-- Hero Banner -->
+                    <div class="rounded-3xl bg-gradient-to-r from-darkslate-950 via-slate-900 to-muneera-900 text-white p-6 sm:p-8 mb-6 shadow-xl relative overflow-hidden">
+                        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                            <div>
+                                <span class="bg-white/10 text-sky-200 text-xs px-3.5 py-1 rounded-full font-bold mb-2.5 inline-block backdrop-blur-xs border border-white/10">
+                                    <i class="fas fa-shield-halved ml-1"></i> مدرسة المنيرة الخاصة - المنظومة الذكية
+                                </span>
+                                <h2 class="text-xl sm:text-2xl font-black mb-1.5">مرحباً بك في إدارة النقل المدرسي</h2>
+                                <p class="text-xs text-slate-300 font-light max-w-xl">متابعة دقيقة لأسطول الحافلات، جداول الرحلات، شؤون الطلاب، صلاحيات تراخيص DOT وسجلات الحضور</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="showSection('students'); openBatchStudentForm();" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 admin-only-block">
+                                    <i class="fas fa-layer-group"></i> إدخال طلاب لمنطقة
+                                </button>
+                                <button onclick="showSection('tripManifests')" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                                    <i class="fas fa-print"></i> كشوفات الرحلات
+                                </button>
+                            </div>
+                        </div>
+                        <i class="fas fa-bus-school text-9xl text-white/5 absolute -left-6 -bottom-6 pointer-events-none"></i>
+                    </div>
+
+                    <!-- Global Smart Search -->
+                    <div class="card-modern mb-6">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
+                                <i class="fas fa-bolt text-amber-500"></i>
+                                <span>البحث الفوري الذكي عبر المنظومة</span>
+                            </div>
+                            <span class="text-[10px] text-slate-400 font-mono hidden sm:inline">اضغط Ctrl + K للبحث المباشر</span>
+                        </div>
+                        <div class="relative">
+                            <input type="text" id="globalSearch" placeholder="ابحث باسم الطالب، رقم الاسيس، المنطقة، السائق، المشرفة، رقم الحافلة..." class="input-modern pl-10 text-xs" oninput="performGlobalSearch()">
+                            <button id="clearGlobalSearch" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 hidden" onclick="clearGlobalSearch()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div id="searchResults" class="hidden mt-3 pt-3 border-t border-slate-100">
+                            <div id="searchResultsList" class="space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 mb-6">
+                        <div class="card-modern p-4 border-r-4 border-r-sky-500">
+                            <div class="flex items-center gap-3">
+                                <div class="p-3 rounded-2xl bg-sky-50 text-sky-600"><i class="fas fa-user-graduate text-lg"></i></div>
+                                <div>
+                                    <p class="text-[11px] font-bold text-slate-400">إجمالي الطلاب</p>
+                                    <p class="text-2xl font-black text-slate-800" id="totalStudents">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card-modern p-4 border-r-4 border-r-blue-600">
+                            <div class="flex items-center gap-3">
+                                <div class="p-3 rounded-2xl bg-blue-50 text-blue-600"><i class="fas fa-bus-alt text-lg"></i></div>
+                                <div>
+                                    <p class="text-[11px] font-bold text-slate-400">الحافلات المدرسية</p>
+                                    <p class="text-2xl font-black text-slate-800" id="totalBuses">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card-modern p-4 border-r-4 border-r-indigo-600">
+                            <div class="flex items-center gap-3">
+                                <div class="p-3 rounded-2xl bg-indigo-50 text-indigo-600"><i class="fas fa-id-card text-lg"></i></div>
+                                <div>
+                                    <p class="text-[11px] font-bold text-slate-400">السائقين المصرحين</p>
+                                    <p class="text-2xl font-black text-slate-800" id="totalDrivers">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card-modern p-4 border-r-4 border-r-emerald-600">
+                            <div class="flex items-center gap-3">
+                                <div class="p-3 rounded-2xl bg-emerald-50 text-emerald-600"><i class="fas fa-user-tie text-lg"></i></div>
+                                <div>
+                                    <p class="text-[11px] font-bold text-slate-400">مشرفات الحافلات</p>
+                                    <p class="text-2xl font-black text-slate-800" id="totalSupervisors">0</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-modern p-4 border-r-4 border-r-amber-500">
+                            <div class="flex items-center gap-3">
+                                <div class="p-3 rounded-2xl bg-amber-50 text-amber-600"><i class="fas fa-map-location-dot text-lg"></i></div>
+                                <div>
+                                    <p class="text-[11px] font-bold text-slate-400">مناطق التوزيع</p>
+                                    <p class="text-2xl font-black text-slate-800" id="totalAreas">0</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Expiry Alerts Card -->
+                    <div class="card-modern mb-6 border-r-4 border-r-rose-500">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                                    <i class="fas fa-bell"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-xs font-black text-slate-900">تنبيهات صلاحية التصاريح وتراخيص DOT والملكية</h3>
+                                    <p class="text-[11px] text-slate-500">متابعة آلية للتصاريح المنتهية أو القريبة من الانتهاء</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <span id="expiredCountBadge" class="status-badge badge-expired">0 منتهي</span>
+                                <span id="warningCountBadge" class="status-badge badge-warning">0 ينتهي قريباً</span>
+                            </div>
+                        </div>
+                        <div id="expiryAlertsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto"></div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- ATTENDANCE SECTION -->
+                <!-- ========================================== -->
+                <div id="attendance" class="section hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                                <h2 class="text-lg font-black text-slate-900">التحضير والغياب الذكي لكادر النقل</h2>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">رصد يومي دقيق لحضور وانضباط السائقين والمشرفات مع إمكانية التعديل والتصدير</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center bg-white border border-slate-200 rounded-xl px-2 py-1 shadow-xs">
+                                <span class="text-xs font-bold text-slate-500 ml-2">تاريخ التحضير:</span>
+                                <input type="date" id="attendanceDatePicker" class="input-modern py-1 text-xs w-auto border-none focus:ring-0" onchange="loadAttendanceForDate()">
+                            </div>
+                            <button onclick="markAllPresentToday()" class="btn-muneera bg-emerald-600 hover:bg-emerald-700 admin-only-block text-xs">
+                                <i class="fas fa-check-double ml-1"></i> تحضير الجميع تلقائياً
+                            </button>
+                            <button onclick="exportAttendanceReport()" class="btn-muneera bg-slate-800 hover:bg-slate-900 text-xs">
+                                <i class="fas fa-file-excel ml-1"></i> تصدير تقرير اليوم
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Dashboard Stats -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                        <div class="card-modern p-3.5 bg-gradient-to-br from-white to-sky-50 border-sky-100">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-600">إجمالي الكادر</span>
+                                <i class="fas fa-users text-sky-500 text-sm"></i>
+                            </div>
+                            <p class="text-xl font-black text-slate-800 mt-1" id="attStatTotal">0</p>
+                        </div>
+
+                        <div class="card-modern p-3.5 bg-gradient-to-br from-white to-emerald-50 border-emerald-100">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-emerald-800">حضور اليوم</span>
+                                <i class="fas fa-check-circle text-emerald-600 text-sm"></i>
+                            </div>
+                            <p class="text-xl font-black text-emerald-600 mt-1" id="attStatPresent">0</p>
+                        </div>
+
+                        <div class="card-modern p-3.5 bg-gradient-to-br from-white to-rose-50 border-rose-100">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-rose-800">الغياب</span>
+                                <i class="fas fa-times-circle text-rose-500 text-sm"></i>
+                            </div>
+                            <p class="text-xl font-black text-rose-600 mt-1" id="attStatAbsent">0</p>
+                        </div>
+
+                        <div class="card-modern p-3.5 bg-gradient-to-br from-white to-amber-50 border-amber-100">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-amber-800">تأخير / إجازة</span>
+                                <i class="fas fa-clock text-amber-500 text-sm"></i>
+                            </div>
+                            <p class="text-xl font-black text-amber-600 mt-1" id="attStatLate">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Staff Table -->
+                    <div class="card-modern p-0 overflow-hidden">
+                        <div class="p-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <button onclick="filterAttendanceCategory('all')" id="tabAttAll" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 border border-slate-300 shadow-xs">الكل</button>
+                                <button onclick="filterAttendanceCategory('drivers')" id="tabAttDrivers" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition-all">السائقين فقط</button>
+                                <button onclick="filterAttendanceCategory('supervisors')" id="tabAttSupervisors" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition-all">المشرفات فقط</button>
+                            </div>
+                            <span class="text-xs text-slate-400 font-medium">يتم الحفظ سحابياً فورياً عند تغيير الحالة</span>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 text-right">
+                                <thead class="bg-slate-50 text-slate-600 font-bold text-xs">
+                                    <tr>
+                                        <th class="p-3.5">الاسم والصفة</th>
+                                        <th class="p-3.5">المنطقة المكلف بها</th>
+                                        <th class="p-3.5">الهاتف</th>
+                                        <th class="p-3.5 text-center">حالة الحضور السريعة</th>
+                                        <th class="p-3.5 w-32">وقت الوصول</th>
+                                        <th class="p-3.5">ملاحظات / سبب الغياب</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attendanceSmartTableBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- SETTINGS & ACCOUNT MANAGEMENT SECTION -->
+                <!-- ONLY VISIBLE TO TRANSPORT OFFICER (ADMIN) -->
+                <!-- ========================================== -->
+                <div id="settings" class="section hidden">
+                    <div class="mb-5">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">خاص بمسؤول النقل</span>
+                            <h2 class="text-lg font-black text-slate-900">إعدادات المنظومة وهوية المدرسة والحسابات</h2>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">التحكم في رابط شعار مدرسة المنيرة وتعديل بيانات الدخول للمسؤول والمدير</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        <!-- School Logo & Branding Card (URL Based) -->
+                        <div class="card-modern">
+                            <h3 class="text-xs font-black text-slate-900 mb-3 flex items-center gap-2">
+                                <i class="fas fa-link text-sky-600"></i> شعار وهوية مدرسة المنيرة
+                            </h3>
+                            
+                            <div class="flex flex-col items-center justify-center p-4 border border-slate-200 rounded-2xl mb-4 text-center bg-slate-50">
+                                <div id="settingsLogoPreviewBox" class="w-24 h-24 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden mb-3 shadow-xs p-1">
+                                    <i class="fas fa-school-flag text-3xl text-slate-300" id="settingsLogoDefaultIcon"></i>
+                                    <img id="settingsLogoImg" class="w-full h-full object-contain hidden" alt="لوجو المدرسة" onerror="handleLogoError()">
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-medium">معاينة مباشرة للشعار</span>
+                            </div>
+
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-bold mb-1 text-slate-700">رابط صورة اللوجو (URL مباشر) *</label>
+                                    <div class="flex gap-2">
+                                        <input type="url" id="settingsLogoUrlInput" placeholder="https://example.com/logo.png" class="input-modern text-xs font-mono" oninput="previewLogoFromUrl(this.value)">
+                                        <button type="button" onclick="previewLogoFromUrl(document.getElementById('settingsLogoUrlInput').value)" class="btn-muneera text-xs px-3 py-1 bg-slate-800 hover:bg-slate-900 shrink-0">معاينة</button>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400 mt-1">ضع رابطاً مباشراً للصورة بصيغة (PNG, JPG, SVG, WebP)</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1 text-slate-700">اسم المدرسة المعتمد</label>
+                                    <input type="text" id="settingsSchoolNameInput" value="مدرسة المنيرة الخاصة" class="input-modern text-xs font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1 text-slate-700">هاتف قسم المواصلات</label>
+                                    <input type="text" id="settingsSchoolPhoneInput" placeholder="+971..." class="input-modern text-xs font-mono">
+                                </div>
+                                <div class="flex gap-2 pt-1">
+                                    <button onclick="saveSchoolMetadata()" class="flex-1 btn-muneera justify-center text-xs">
+                                        <i class="fas fa-save ml-1"></i> حفظ وتطبيق
+                                    </button>
+                                    <button onclick="resetLogoToDefault()" class="px-3 py-2 border rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border-rose-200" title="إلغاء اللوجو والعودة للافتراضي">
+                                        استعادة الافتراضي
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Transport Officer Credentials -->
+                        <div class="card-modern border-t-4 border-t-muneera-600">
+                            <div class="flex items-center gap-2 mb-3">
+                                <div class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center text-xs font-bold">
+                                    <i class="fas fa-user-shield"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-xs font-black text-slate-900">حساب مسؤول النقل</h3>
+                                    <p class="text-[10px] text-slate-400">كامل صلاحيات الإضافة والتعديل والحذف</p>
+                                </div>
+                            </div>
+
+                            <form id="transportAccountForm" class="space-y-3" onsubmit="handleAccountUpdate(event, 'transport')">
+                                <div>
+                                    <label class="block text-xs font-bold mb-1 text-slate-600">اسم المستخدم</label>
+                                    <input type="text" id="transportUserField" class="input-modern text-xs font-mono" required>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1 text-slate-600">كلمة المرور الجديدة</label>
+                                    <input type="text" id="transportPassField" class="input-modern text-xs font-mono" placeholder="كلمة المرور الجديدة" required>
+                                </div>
+                                <button type="submit" class="w-full btn-muneera justify-center text-xs mt-1">
+                                    <i class="fas fa-key ml-1"></i> تحديث حساب مسؤول النقل
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Admin/Manager Credentials -->
+                        <div class="card-modern border-t-4 border-t-slate-800">
+                            <div class="flex items-center gap-2 mb-3">
+                                <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center text-xs font-bold">
+                                    <i class="fas fa-user-tie"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-xs font-black text-slate-900">حساب مدير المدرسة</h3>
+                                    <p class="text-[10px] text-slate-400">صلاحيات المتابعة وتدوين التوجيهات الإدارية</p>
+                                </div>
+                            </div>
+
+                            <form id="adminAccountForm" class="space-y-3" onsubmit="handleAccountUpdate(event, 'admin')">
+                                <div>
+                                    <label class="block text-xs font-bold mb-1 text-slate-600">اسم المستخدم</label>
+                                    <input type="text" id="adminUserField" class="input-modern text-xs font-mono" required>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1 text-slate-600">كلمة المرور الجديدة</label>
+                                    <input type="text" id="adminPassField" class="input-modern text-xs font-mono" placeholder="كلمة المرور الجديدة" required>
+                                </div>
+                                <button type="submit" class="w-full btn-muneera bg-slate-900 hover:bg-slate-800 justify-center text-xs mt-1">
+                                    <i class="fas fa-key ml-1"></i> تحديث حساب مدير المدرسة
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- STUDENTS SECTION -->
+                <!-- ========================================== -->
+                <div id="students" class="section hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">إدارة وتوزيع طلاب النقل</h2>
+                            <p class="text-xs text-slate-500">توزيع الطلاب حسب الحافلات والمناطق مع دعم تسجيل الإخوة والإدخال الموحد</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="openBatchStudentForm()" class="btn-muneera bg-emerald-600 hover:bg-emerald-700 admin-only-block text-xs">
+                                <i class="fas fa-layer-group ml-1"></i> إدخال جماعي لمنطقة
+                            </button>
+                            <div class="relative admin-only-block">
+                                <button class="btn-muneera bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs"><i class="fas fa-file-excel ml-1 text-emerald-600"></i> استيراد Excel</button>
+                                <input type="file" accept=".xlsx,.xls" class="absolute inset-0 opacity-0 cursor-pointer" onchange="importExcel('students', this)">
+                            </div>
+                            <button onclick="exportToExcel('students')" class="btn-muneera bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs"><i class="fas fa-download ml-1"></i> تصدير Excel</button>
+                            <button onclick="openStudentForm()" class="btn-muneera admin-only-block"><i class="fas fa-user-plus ml-1"></i> إضافة طالب فردي</button>
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="card-modern mb-4 p-3.5 bg-slate-50/80 border border-slate-200">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                            <div>
+                                <label class="block font-bold mb-1 text-slate-600">السنة الدراسية</label>
+                                <select id="studentYearFilter" class="input-modern text-xs" onchange="applyStudentFilters()"></select>
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1 text-slate-600">الفصل الدراسي</label>
+                                <select id="studentSemesterFilter" class="input-modern text-xs" onchange="applyStudentFilters()">
+                                    <option value="">جميع الفصول الدراسية</option>
+                                    <option value="الفصل الدراسي الأول">الفصل الدراسي الأول</option>
+                                    <option value="الفصل الدراسي الثاني">الفصل الدراسي الثاني</option>
+                                    <option value="الفصل الدراسي الثالث">الفصل الدراسي الثالث</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1 text-slate-600">بحث بالاسم / الاسيس / المنطقة</label>
+                                <input type="text" id="studentSearch" placeholder="اكتب للبحث..." class="input-modern text-xs" oninput="applyStudentFilters()">
+                            </div>
+                            <div class="flex items-end">
+                                <button onclick="resetStudentFilters()" class="w-full bg-white hover:bg-slate-100 text-slate-700 py-2 rounded-xl font-bold text-xs border border-slate-300 transition-colors">
+                                    <i class="fas fa-undo ml-1"></i> إعادة ضبط
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Table Card -->
+                    <div class="card-modern p-0 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 text-right">
+                                <thead class="bg-slate-50 text-slate-600 font-bold text-xs">
+                                    <tr>
+                                        <th class="p-3 w-10 text-center admin-only-block">
+                                            <input type="checkbox" class="custom-checkbox" id="selectAll_students" onchange="toggleSelectAll('students', this.checked)">
+                                        </th>
+                                        <th class="p-3">رقم الاسيس</th>
+                                        <th class="p-3">اسم الطالب</th>
+                                        <th class="p-3">الصف</th>
+                                        <th class="p-3">السنة والفصل</th>
+                                        <th class="p-3">المنطقة</th>
+                                        <th class="p-3">المشرفة</th>
+                                        <th class="p-3">السائق</th>
+                                        <th class="p-3 text-center">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="studentsTableBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- TRIP MANIFESTS SECTION -->
+                <!-- ========================================== -->
+                <div id="tripManifests" class="section hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">كشوفات وقوائم رحلات الحافلات حسب المناطق</h2>
+                            <p class="text-xs text-slate-500">توليد وطباعة الكشوفات الميدانية بأسماء الطلاب وتوزيعهم على السائقين والمشرفات</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select id="manifestAreaFilter" class="input-modern text-xs w-52" onchange="renderTripManifests()"></select>
+                            <button onclick="window.print()" class="btn-muneera bg-slate-900 hover:bg-slate-800"><i class="fas fa-print ml-1"></i> طباعة الكشف الحالي</button>
+                        </div>
+                    </div>
+
+                    <div id="printableManifest" class="space-y-6">
+                        <div id="manifestContainersList"></div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- SUPERVISORS SECTION -->
+                <!-- ========================================== -->
+                <div id="supervisors" class="section hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">تصاريح مشرفات الحافلات</h2>
+                            <p class="text-xs text-slate-500">سجلات وتواريخ انتهاء تصاريح مشرفات الحافلات بمدرسة المنيرة</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportToExcel('supervisors')" class="btn-muneera bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs"><i class="fas fa-download ml-1"></i> تصدير</button>
+                            <button onclick="openSupervisorForm()" class="btn-muneera admin-only-block"><i class="fas fa-plus ml-1"></i> إضافة مشرفة</button>
+                        </div>
+                    </div>
+
+                    <div class="card-modern p-0 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 text-right">
+                                <thead class="bg-slate-50 text-slate-600 font-bold text-xs">
+                                    <tr>
+                                        <th class="p-3 w-10 text-center admin-only-block">
+                                            <input type="checkbox" class="custom-checkbox" id="selectAll_supervisors" onchange="toggleSelectAll('supervisors', this.checked)">
+                                        </th>
+                                        <th class="p-3">رقم التصريح</th>
+                                        <th class="p-3">اسم المشرفة</th>
+                                        <th class="p-3">الهاتف</th>
+                                        <th class="p-3">المنطقة</th>
+                                        <th class="p-3">تاريخ الانتهاء</th>
+                                        <th class="p-3 text-center">الحالة</th>
+                                        <th class="p-3 text-center">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="supervisorsTableBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- DRIVERS SECTION -->
+                <!-- ========================================== -->
+                <div id="drivers" class="section hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">تصاريح سائقي الحافلات</h2>
+                            <p class="text-xs text-slate-500">بيانات السائقين وتواريخ رخص وتصاريح هيئة النقل</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportToExcel('drivers')" class="btn-muneera bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs"><i class="fas fa-download ml-1"></i> تصدير</button>
+                            <button onclick="openDriverForm()" class="btn-muneera admin-only-block"><i class="fas fa-plus ml-1"></i> إضافة سائق</button>
+                        </div>
+                    </div>
+
+                    <div class="card-modern p-0 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 text-right">
+                                <thead class="bg-slate-50 text-slate-600 font-bold text-xs">
+                                    <tr>
+                                        <th class="p-3 w-10 text-center admin-only-block">
+                                            <input type="checkbox" class="custom-checkbox" id="selectAll_drivers" onchange="toggleSelectAll('drivers', this.checked)">
+                                        </th>
+                                        <th class="p-3">رقم التصريح</th>
+                                        <th class="p-3">اسم السائق</th>
+                                        <th class="p-3">الهاتف</th>
+                                        <th class="p-3">المنطقة</th>
+                                        <th class="p-3">تاريخ الانتهاء</th>
+                                        <th class="p-3 text-center">الحالة</th>
+                                        <th class="p-3 text-center">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="driversTableBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- BUSES SECTION -->
+                <!-- ========================================== -->
+                <div id="buses" class="section hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">الحافلات وتراخيص DOT والملكية</h2>
+                            <p class="text-xs text-slate-500">متابعة دقيقة لصلاحية ملكيات الحافلات وتصاريح هيئة النقل</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportToExcel('buses')" class="btn-muneera bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs"><i class="fas fa-download ml-1"></i> تصدير</button>
+                            <button onclick="openBusForm()" class="btn-muneera admin-only-block"><i class="fas fa-plus ml-1"></i> إضافة حافلة</button>
+                        </div>
+                    </div>
+
+                    <div class="card-modern p-0 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 text-right">
+                                <thead class="bg-slate-50 text-slate-600 font-bold text-xs">
+                                    <tr>
+                                        <th class="p-3 w-10 text-center admin-only-block">
+                                            <input type="checkbox" class="custom-checkbox" id="selectAll_buses" onchange="toggleSelectAll('buses', this.checked)">
+                                        </th>
+                                        <th class="p-3">رقم الحافلة</th>
+                                        <th class="p-3">الشركة</th>
+                                        <th class="p-3">النوع</th>
+                                        <th class="p-3">رقم DOT</th>
+                                        <th class="p-3 text-center">انتهاء DOT</th>
+                                        <th class="p-3 text-center">انتهاء الملكية</th>
+                                        <th class="p-3 text-center">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="busesTableBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- FUEL SECTION -->
+                <!-- ========================================== -->
+                <div id="fuel" class="section hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">سجلات الوقود والديزل</h2>
+                            <p class="text-xs text-slate-500">متابعة تكاليف ومواعيد تعبئة الوقود لأسطول المدرسة</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportToExcel('fuel')" class="btn-muneera bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs"><i class="fas fa-download ml-1"></i> تصدير</button>
+                            <button onclick="openFuelForm()" class="btn-muneera admin-only-block"><i class="fas fa-plus ml-1"></i> إضافة تعبئة وقود</button>
+                        </div>
+                    </div>
+
+                    <div class="card-modern p-0 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 text-right">
+                                <thead class="bg-slate-50 text-slate-600 font-bold text-xs">
+                                    <tr>
+                                        <th class="p-3 w-10 text-center admin-only-block">
+                                            <input type="checkbox" class="custom-checkbox" id="selectAll_fuel" onchange="toggleSelectAll('fuel', this.checked)">
+                                        </th>
+                                        <th class="p-3">الحافلة</th>
+                                        <th class="p-3">السائق</th>
+                                        <th class="p-3">التاريخ</th>
+                                        <th class="p-3">المبلغ (درهم)</th>
+                                        <th class="p-3 text-center">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fuelTableBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- MAINTENANCE SECTION -->
+                <!-- ========================================== -->
+                <div id="maintenance" class="section hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">سجلات صيانة الأسطول</h2>
+                            <p class="text-xs text-slate-500">الفحص الدوري والإصلاحات والتكاليف</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportToExcel('maintenance')" class="btn-muneera bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs"><i class="fas fa-download ml-1"></i> تصدير</button>
+                            <button onclick="openMaintenanceForm()" class="btn-muneera admin-only-block"><i class="fas fa-plus ml-1"></i> إضافة صيانة</button>
+                        </div>
+                    </div>
+
+                    <div class="card-modern p-0 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 text-right">
+                                <thead class="bg-slate-50 text-slate-600 font-bold text-xs">
+                                    <tr>
+                                        <th class="p-3 w-10 text-center admin-only-block">
+                                            <input type="checkbox" class="custom-checkbox" id="selectAll_maintenance" onchange="toggleSelectAll('maintenance', this.checked)">
+                                        </th>
+                                        <th class="p-3">نوع الصيانة</th>
+                                        <th class="p-3">الحافلة</th>
+                                        <th class="p-3">التاريخ</th>
+                                        <th class="p-3">التكلفة</th>
+                                        <th class="p-3">الوصف</th>
+                                        <th class="p-3 text-center">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="maintenanceTableBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- RESIGNATIONS SECTION -->
+                <!-- ========================================== -->
+                <div id="resignations" class="section hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">الاستقالات والإجازات</h2>
+                            <p class="text-xs text-slate-500">متابعة طلبات الإجازات وإنهاء الخدمات</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportToExcel('resignations')" class="btn-muneera bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs"><i class="fas fa-download ml-1"></i> تصدير</button>
+                            <button onclick="openResignationForm()" class="btn-muneera admin-only-block"><i class="fas fa-plus ml-1"></i> إضافة طلب</button>
+                        </div>
+                    </div>
+
+                    <div class="card-modern p-0 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 text-right">
+                                <thead class="bg-slate-50 text-slate-600 font-bold text-xs">
+                                    <tr>
+                                        <th class="p-3 w-10 text-center admin-only-block">
+                                            <input type="checkbox" class="custom-checkbox" id="selectAll_resignations" onchange="toggleSelectAll('resignations', this.checked)">
+                                        </th>
+                                        <th class="p-3">الاسم</th>
+                                        <th class="p-3">الفئة</th>
+                                        <th class="p-3">نوع المعاملة</th>
+                                        <th class="p-3">التاريخ</th>
+                                        <th class="p-3">السبب</th>
+                                        <th class="p-3 text-center">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="resignationsTableBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================== -->
+                <!-- MANAGER INQUIRIES SECTION -->
+                <!-- ========================================== -->
+                <div id="managerInquiries" class="section hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">توجيهات واستفسارات الإدارة المباشرة</h2>
+                            <p class="text-xs text-slate-500">سجل التوجيهات والملاحظات الإدارية الموجهة لمسؤول النقل</p>
+                        </div>
+                    </div>
+                    <div class="card-modern">
+                        <div id="managerInquiriesList" class="space-y-3"></div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- FLOATING BULK ACTIONS TOOLBAR -->
+    <div id="bulkActionBar" class="bulk-bar bg-darkslate-950 text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-4">
+        <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-sky-500 text-white flex items-center justify-center text-xs font-bold font-mono" id="selectedCountBadge">0</span>
+            <span class="text-xs font-bold text-slate-200">عنصر محدد</span>
+        </div>
+        <div class="h-4 w-px bg-slate-700"></div>
+        <div class="flex items-center gap-2">
+            <button onclick="confirmBulkDelete()" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5">
+                <i class="fas fa-trash-alt"></i> حذف المحدد
+            </button>
+            <button onclick="confirmDeleteAllCurrentSection()" class="bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5">
+                <i class="fas fa-radiation"></i> حذف الكل للقسم
+            </button>
+            <button onclick="clearSelection()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors">
+                إلغاء التحديد
+            </button>
+        </div>
+    </div>
+
+    <!-- UNIVERSAL MODAL -->
+    <div id="modal" class="fixed inset-0 bg-darkslate-950/70 backdrop-blur-sm hidden items-center justify-center z-50 p-3 sm:p-5 overflow-y-auto">
+        <div id="modalDialog" class="bg-white rounded-3xl shadow-2xl w-full max-w-lg border border-slate-100 overflow-hidden my-auto" style="animation: fadeInScale 0.25s ease-out;">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
+                    <h3 id="modalTitle" class="text-sm font-black text-slate-900 flex items-center gap-2">النموذج</h3>
+                    <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors">
+                        <i class="fas fa-times text-xs"></i>
+                    </button>
+                </div>
+                <div id="modalContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DANGER CONFIRMATION MODAL -->
+    <div id="confirmModal" class="fixed inset-0 bg-darkslate-950/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md border border-rose-100 p-6 text-center" style="animation: fadeInScale 0.2s ease-out;">
+            <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl">
+                <i class="fas fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirmModalTitle" class="text-base font-black text-slate-900 mb-1">تأكيد عملية الحذف</h3>
+            <p id="confirmModalDesc" class="text-xs text-slate-600 mb-5 leading-relaxed">هل أنت متأكد من المتابعة؟ لا يمكن التراجع بعد الحذف.</p>
+            <div class="flex justify-center gap-2">
+                <button id="confirmCancelBtn" onclick="closeConfirmModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">إلغاء</button>
+                <button id="confirmProceedBtn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md shadow-rose-600/30">نعم، تأكيد الحذف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT LOGIC -->
+    <!-- ========================================== -->
+    <script>
+        const firebaseConfig = {
+          apiKey: "AIzaSyBgpbQg6nTx5HZ2mSCPYFNv_YlJtJyFXCI",
+          authDomain: "transportation-almps.firebaseapp.com",
+          databaseURL: "https://transportation-almps-default-rtdb.firebaseio.com",
+          projectId: "transportation-almps",
+          storageBucket: "transportation-almps.firebasestorage.app",
+          messagingSenderId: "777510982636",
+          appId: "1:777510982636:web:0b9cf10fe7cd32b8a066c9",
+          measurementId: "G-4HCR1L9PFY"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Database Manager
+        class DatabaseManager {
+            static async saveData(collection, data) {
+                try {
+                    if (data.id) {
+                        await db.collection(collection).doc(data.id).set(data, { merge: true });
+                        return data.id;
+                    } else {
+                        const docRef = await db.collection(collection).add(data);
+                        return docRef.id;
+                    }
+                } catch (error) {
+                    console.error(`Error saving ${collection}:`, error);
+                    throw error;
+                }
+            }
+
+            static async saveBulk(collection, dataArray) {
+                if (!dataArray || dataArray.length === 0) return;
+                const chunkSize = 450;
+                for (let i = 0; i < dataArray.length; i += chunkSize) {
+                    const chunk = dataArray.slice(i, i + chunkSize);
+                    const batch = db.batch();
+                    chunk.forEach(item => {
+                        const docRef = item.id ? db.collection(collection).doc(item.id) : db.collection(collection).doc();
+                        batch.set(docRef, item, { merge: true });
+                    });
+                    await batch.commit();
+                }
+            }
+
+            static async getAllData(collection) {
+                try {
+                    const snapshot = await db.collection(collection).get();
+                    const data = [];
+                    snapshot.forEach(doc => data.push({ id: doc.id, ...doc.data() }));
+                    return data;
+                } catch (error) {
+                    console.error(`Error loading ${collection}:`, error);
+                    return [];
+                }
+            }
+
+            static async deleteData(collection, id) {
+                try {
+                    await db.collection(collection).doc(id).delete();
+                } catch (error) {
+                    console.error(`Error deleting from ${collection}:`, error);
+                    throw error;
+                }
+            }
+
+            static async deleteBulk(collection, idArray) {
+                if (!idArray || idArray.length === 0) return;
+                const chunkSize = 450;
+                for (let i = 0; i < idArray.length; i += chunkSize) {
+                    const chunk = idArray.slice(i, i + chunkSize);
+                    const batch = db.batch();
+                    chunk.forEach(id => {
+                        const docRef = db.collection(collection).doc(id);
+                        batch.delete(docRef);
+                    });
+                    await batch.commit();
+                }
+            }
+        }
+
+        // Authentication & Settings Manager
+        class AuthSettingsManager {
+            static getAccounts() {
+                const stored = localStorage.getItem('muneera_custom_accounts');
+                if (stored) {
+                    try { return JSON.parse(stored); } catch(e){}
+                }
+                return {
+                    transport: { username: 'transport', password: '606486', name: 'مسؤول النقل', role: 'admin' },
+                    admin: { username: 'admin', password: '123456', name: 'مدير المدرسة', role: 'manager' }
+                };
+            }
+
+            static saveAccounts(accounts) {
+                localStorage.setItem('muneera_custom_accounts', JSON.stringify(accounts));
+            }
+
+            static getSchoolMeta() {
+                const meta = localStorage.getItem('muneera_school_meta');
+                if (meta) {
+                    try { return JSON.parse(meta); } catch(e){}
+                }
+                return {
+                    name: 'مدرسة المنيرة الخاصة',
+                    phone: '+971 00 0000000',
+                    logo: ''
+                };
+            }
+
+            static saveSchoolMeta(meta) {
+                localStorage.setItem('muneera_school_meta', JSON.stringify(meta));
+                applySchoolBranding();
+            }
+        }
+
+        // Session Manager
+        class SessionManager {
+            static setLoggedIn(username, role) {
+                sessionStorage.setItem('isLoggedIn', 'true');
+                sessionStorage.setItem('username', username);
+                sessionStorage.setItem('role', role);
+            }
+            static isLoggedIn() { return sessionStorage.getItem('isLoggedIn') === 'true'; }
+            static getRole() { return sessionStorage.getItem('role') || 'admin'; }
+            static logout() { sessionStorage.clear(); }
+            static getUsername() { return sessionStorage.getItem('username') || 'المستخدم'; }
+        }
+
+        const ACADEMIC_YEARS = ["2026-2027", "2027-2028", "2028-2029", "2029-2030", "2030-2031", "2031-2032"];
+        const ACADEMIC_SEMESTERS = ["الفصل الدراسي الأول", "الفصل الدراسي الثاني", "الفصل الدراسي الثالث"];
+
+        const appState = {
+            students: [],
+            supervisors: [],
+            drivers: [],
+            buses: [],
+            fuel: [],
+            maintenance: [],
+            attendance: [],
+            resignations: [],
+            inquiries: []
+        };
+
+        const selectedItems = {
+            students: new Set(),
+            supervisors: new Set(),
+            drivers: new Set(),
+            buses: new Set(),
+            fuel: new Set(),
+            maintenance: new Set(),
+            resignations: new Set()
+        };
+
+        let currentActiveSection = 'dashboard';
+        let currentAttCategory = 'all';
+        let editingId = null;
+
+        // Notification Manager
+        class NotificationManager {
+            static show(message, type = 'info', duration = 3500) {
+                const container = document.getElementById('notificationsContainer');
+                const notification = document.createElement('div');
+                const bgClass = type === 'success' ? 'bg-emerald-600' : (type === 'error' ? 'bg-rose-600' : (type === 'warning' ? 'bg-amber-600' : 'bg-sky-600'));
+                
+                notification.className = `${bgClass} text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3 text-xs font-bold`;
+                notification.style.animation = 'slideUp 0.3s ease';
+                notification.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i class="fas ${type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info')}"></i>
+                        <span>${message}</span>
+                    </div>
+                    <button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white"><i class="fas fa-times"></i></button>
+                `;
+                container.appendChild(notification);
+                setTimeout(() => {
+                    notification.style.opacity = '0';
+                    setTimeout(() => notification.remove(), 300);
+                }, duration);
+            }
+        }
+
+        function getExpiryStatus(dateString) {
+            if (!dateString) return { status: 'none', days: null, badgeClass: '', text: 'غير محدد' };
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const expDate = new Date(dateString);
+            expDate.setHours(0,0,0,0);
+            const diffDays = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return { status: 'expired', days: diffDays, badgeClass: 'badge-expired', text: `🔴 منتهي (${Math.abs(diffDays)} يوم)` };
+            } else if (diffDays <= 30) {
+                return { status: 'warning', days: diffDays, badgeClass: 'badge-warning', text: `🟡 ينتهي خلال ${diffDays} يوم` };
+            } else {
+                return { status: 'valid', days: diffDays, badgeClass: 'badge-valid', text: `🟢 ساري (${diffDays} يوم)` };
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applySchoolBranding();
+            populateSettingsFields();
+
+            if (SessionManager.isLoggedIn()) {
+                showMainApp();
+            } else {
+                showLoginPage();
+            }
+            setupAppListeners();
+            populateYearFilters();
+            displayCurrentDate();
+        });
+
+        function displayCurrentDate() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const todayStr = new Date().toLocaleDateString('ar-EG', options);
+            const el = document.getElementById('currentDateDisplay');
+            if (el) el.textContent = todayStr;
+        }
+
+        // Apply Logo (URL based) and School Name everywhere
+        function applySchoolBranding() {
+            const meta = AuthSettingsManager.getSchoolMeta();
+            const schoolName = meta.name || 'مدرسة المنيرة الخاصة';
+            
+            const elNavTitle = document.getElementById('navSchoolName');
+            const elLoginTitle = document.getElementById('loginSchoolTitle');
+            if (elNavTitle) elNavTitle.textContent = schoolName;
+            if (elLoginTitle) elLoginTitle.textContent = schoolName;
+            document.title = `${schoolName} - إدارة النقل المدرسي`;
+
+            const hasLogo = Boolean(meta.logo && meta.logo.trim().length > 4);
+            const updateLogo = (imgId, defId) => {
+                const img = document.getElementById(imgId);
+                const def = document.getElementById(defId);
+                if (img && def) {
+                    if (hasLogo) {
+                        img.src = meta.logo.trim();
+                        img.onload = () => {
+                            img.classList.remove('hidden');
+                            def.classList.add('hidden');
+                        };
+                        img.onerror = () => {
+                            img.classList.add('hidden');
+                            def.classList.remove('hidden');
+                        };
+                    } else {
+                        img.classList.add('hidden');
+                        def.classList.remove('hidden');
+                    }
+                }
+            };
+
+            updateLogo('headerLogoImg', 'headerDefaultIcon');
+            updateLogo('loginLogoImg', 'loginLogoDefaultIcon');
+            updateLogo('settingsLogoImg', 'settingsLogoDefaultIcon');
+        }
+
+        function previewLogoFromUrl(url) {
+            const img = document.getElementById('settingsLogoImg');
+            const def = document.getElementById('settingsLogoDefaultIcon');
+            if (!img || !def) return;
+
+            const cleanUrl = (url || '').trim();
+            if (cleanUrl.length > 5) {
+                img.src = cleanUrl;
+                img.onload = () => {
+                    img.classList.remove('hidden');
+                    def.classList.add('hidden');
+                };
+                img.onerror = () => {
+                    img.classList.add('hidden');
+                    def.classList.remove('hidden');
+                };
+            } else {
+                img.classList.add('hidden');
+                def.classList.remove('hidden');
+            }
+        }
+
+        function handleLogoError() {
+            const img = document.getElementById('settingsLogoImg');
+            const def = document.getElementById('settingsLogoDefaultIcon');
+            if (img) img.classList.add('hidden');
+            if (def) def.classList.remove('hidden');
+        }
+
+        function populateSettingsFields() {
+            const accounts = AuthSettingsManager.getAccounts();
+            const meta = AuthSettingsManager.getSchoolMeta();
+
+            const tu = document.getElementById('transportUserField');
+            const tp = document.getElementById('transportPassField');
+            const au = document.getElementById('adminUserField');
+            const ap = document.getElementById('adminPassField');
+
+            if (tu) tu.value = accounts.transport.username;
+            if (tp) tp.value = accounts.transport.password;
+            if (au) au.value = accounts.admin.username;
+            if (ap) ap.value = accounts.admin.password;
+
+            const sn = document.getElementById('settingsSchoolNameInput');
+            const sp = document.getElementById('settingsSchoolPhoneInput');
+            const su = document.getElementById('settingsLogoUrlInput');
+            if (sn) sn.value = meta.name;
+            if (sp) sp.value = meta.phone;
+            if (su) {
+                su.value = meta.logo || '';
+                previewLogoFromUrl(meta.logo || '');
+            }
+        }
+
+        function populateYearFilters() {
+            const select = document.getElementById('studentYearFilter');
+            if (select) {
+                select.innerHTML = '<option value="">جميع السنوات (2026-2032)</option>';
+                ACADEMIC_YEARS.forEach(y => select.innerHTML += `<option value="${y}">${y}</option>`);
+            }
+        }
+
+        function setupAppListeners() {
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+            
+            document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.remove('translate-x-full');
+                document.getElementById('sidebarOverlay').classList.remove('hidden');
+            });
+            document.getElementById('closeSidebar').addEventListener('click', closeSidebar);
+            document.getElementById('sidebarOverlay').addEventListener('click', closeSidebar);
+
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const sec = this.dataset.section;
+                    showSection(sec);
+                    closeSidebar();
+                });
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    showSection('dashboard');
+                    const sInput = document.getElementById('globalSearch');
+                    if (sInput) sInput.focus();
+                }
+            });
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.add('translate-x-full');
+            document.getElementById('sidebarOverlay').classList.add('hidden');
+        }
+
+        function showLoginPage() {
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+        }
+
+        function showMainApp() {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+
+            const role = SessionManager.getRole();
+            const username = SessionManager.getUsername();
+
+            document.getElementById('usernameDisplay').textContent = `مرحباً، ${username}`;
+            const badge = document.getElementById('userRoleBadge');
+
+            if (role === 'manager') {
+                badge.textContent = 'مدير المدرسة';
+                badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-slate-900 text-white';
+                // Hide all admin-only blocks (Including the Settings button & section)
+                document.querySelectorAll('.admin-only-block').forEach(el => el.classList.add('hidden'));
+            } else {
+                badge.textContent = 'مسؤول النقل';
+                badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-muneera-700 text-white';
+                // Show admin blocks for Transport Officer
+                document.querySelectorAll('.admin-only-block').forEach(el => el.classList.remove('hidden'));
+            }
+
+            const today = new Date().toISOString().split('T')[0];
+            const dp = document.getElementById('attendanceDatePicker');
+            if (dp) dp.value = today;
+
+            loadInitialData();
+            showSection('dashboard');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value.trim();
+
+            const accounts = AuthSettingsManager.getAccounts();
+
+            if (user === accounts.transport.username && pass === accounts.transport.password) {
+                SessionManager.setLoggedIn(accounts.transport.name, 'admin');
+                showMainApp();
+                NotificationManager.show('مرحباً بك! تم تسجيل الدخول بصلاحيات مسؤول النقل', 'success');
+            } else if (user === accounts.admin.username && pass === accounts.admin.password) {
+                SessionManager.setLoggedIn(accounts.admin.name, 'manager');
+                showMainApp();
+                NotificationManager.show('مرحباً بك! تم تسجيل الدخول بصلاحيات مدير المدرسة', 'info');
+            } else {
+                NotificationManager.show('اسم المستخدم أو كلمة المرور غير صحيحة', 'error');
+            }
+        }
+
+        function handleLogout() {
+            SessionManager.logout();
+            showLoginPage();
+            NotificationManager.show('تم تسجيل الخروج بنجاح', 'info');
+        }
+
+        function showLoading(msg = 'جاري معالجة البيانات...') {
+            document.getElementById('loadingText').textContent = msg;
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            document.getElementById('loadingOverlay').classList.add('flex');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+            document.getElementById('loadingOverlay').classList.remove('flex');
+        }
+
+        async function loadInitialData() {
+            showLoading('جاري مزامنة قاعدة البيانات السحابية...');
+            try {
+                await Promise.all([
+                    loadData('students'),
+                    loadData('supervisors'),
+                    loadData('drivers'),
+                    loadData('buses'),
+                    loadData('fuel'),
+                    loadData('maintenance'),
+                    loadData('attendance'),
+                    loadData('resignations'),
+                    loadData('inquiries')
+                ]);
+                updateDashboardStats();
+                updateSidebarCounters();
+                checkAndRenderExpiryAlerts();
+            } catch (err) {
+                console.error(err);
+                NotificationManager.show('خطأ أثناء تحميل البيانات السحابية', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function loadData(collection) {
+            appState[collection] = await DatabaseManager.getAllData(collection);
+        }
+
+        function showSection(sectionName) {
+            // Guard: Settings is ONLY for admin (مسؤول النقل)
+            if (sectionName === 'settings' && SessionManager.getRole() !== 'admin') {
+                NotificationManager.show('عذراً، قسم الإعدادات متاح فقط لمسؤول النقل', 'warning');
+                return;
+            }
+
+            document.querySelectorAll('.section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(sectionName);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.sidebar-item').forEach(btn => btn.classList.remove('active'));
+            const activeNav = document.querySelector(`[data-section="${sectionName}"]`);
+            if (activeNav) activeNav.classList.add('active');
+
+            currentActiveSection = sectionName;
+            clearSelection();
+            loadSectionData(sectionName);
+        }
+
+        function loadSectionData(section) {
+            switch(section) {
+                case 'dashboard':
+                    updateDashboardStats();
+                    checkAndRenderExpiryAlerts();
+                    break;
+                case 'students': renderStudentsTable(); break;
+                case 'tripManifests': renderTripManifests(); break;
+                case 'attendance': loadAttendanceForDate(); break;
+                case 'supervisors': renderSupervisorsTable(); break;
+                case 'drivers': renderDriversTable(); break;
+                case 'buses': renderBusesTable(); break;
+                case 'fuel': renderFuelTable(); break;
+                case 'maintenance': renderMaintenanceTable(); break;
+                case 'resignations': renderResignationsTable(); break;
+                case 'managerInquiries': renderManagerInquiries(); break;
+                case 'settings': populateSettingsFields(); break;
+            }
+            updateSidebarCounters();
+        }
+
+        function updateSidebarCounters() {
+            document.getElementById('countSidebarStudents').textContent = appState.students.length;
+            document.getElementById('countSidebarSupervisors').textContent = appState.supervisors.length;
+            document.getElementById('countSidebarDrivers').textContent = appState.drivers.length;
+            document.getElementById('countSidebarBuses').textContent = appState.buses.length;
+            document.getElementById('countSidebarFuel').textContent = appState.fuel.length;
+            document.getElementById('countSidebarMaintenance').textContent = appState.maintenance.length;
+            document.getElementById('countSidebarResignations').textContent = appState.resignations.length;
+            document.getElementById('countSidebarInquiries').textContent = appState.inquiries.length;
+        }
+
+        function updateDashboardStats() {
+            document.getElementById('totalStudents').textContent = appState.students.length;
+            document.getElementById('totalBuses').textContent = appState.buses.length;
+            document.getElementById('totalDrivers').textContent = appState.drivers.length;
+            document.getElementById('totalSupervisors').textContent = appState.supervisors.length;
+
+            const areas = new Set(appState.students.map(s => s.area?.trim()).filter(Boolean));
+            document.getElementById('totalAreas').textContent = areas.size;
+        }
+
+        function checkAndRenderExpiryAlerts() {
+            const container = document.getElementById('expiryAlertsList');
+            if (!container) return;
+            container.innerHTML = '';
+
+            let expiredTotal = 0;
+            let warningTotal = 0;
+
+            const check = (name, type, expDate, sectionName) => {
+                if (!expDate) return;
+                const statusInfo = getExpiryStatus(expDate);
+
+                if (statusInfo.status === 'expired' || statusInfo.status === 'warning') {
+                    if (statusInfo.status === 'expired') expiredTotal++;
+                    if (statusInfo.status === 'warning') warningTotal++;
+
+                    const div = document.createElement('div');
+                    div.className = `p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all hover:bg-slate-50 ${
+                        statusInfo.status === 'expired' ? 'bg-rose-50/60 border-rose-200' : 'bg-amber-50/60 border-amber-200'
+                    }`;
+                    div.onclick = () => showSection(sectionName);
+                    div.innerHTML = `
+                        <div>
+                            <p class="font-bold text-xs text-slate-900">${name} <span class="text-slate-400 font-normal">(${type})</span></p>
+                            <p class="text-[11px] text-slate-500">الانتهاء: ${expDate}</p>
+                        </div>
+                        <span class="status-badge ${statusInfo.badgeClass}">${statusInfo.text}</span>
+                    `;
+                    container.appendChild(div);
+                }
+            };
+
+            appState.supervisors.forEach(s => check(s.name, 'مشرفة', s.expiryDate, 'supervisors'));
+            appState.drivers.forEach(d => check(d.name, 'سائق', d.expiryDate, 'drivers'));
+            appState.buses.forEach(b => {
+                check(`حافلة ${b.number}`, 'ترخيص DOT', b.dotExpiryDate, 'buses');
+                check(`حافلة ${b.number}`, 'ملكية الحافلة', b.ownershipExpiryDate, 'buses');
+            });
+
+            document.getElementById('expiredCountBadge').textContent = `${expiredTotal} منتهي`;
+            document.getElementById('warningCountBadge').textContent = `${warningTotal} ينتهي قريباً`;
+
+            if (expiredTotal === 0 && warningTotal === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-center text-emerald-800 text-xs font-bold">
+                        <i class="fas fa-circle-check ml-1 text-emerald-600"></i> جميع التصاريح والملكيات وتراخيص DOT سارية ومحدثة بمدرسة المنيرة!
+                    </div>
+                `;
+            }
+        }
+
+        // ==========================================
+        // SMART ATTENDANCE
+        // ==========================================
+        function loadAttendanceForDate() {
+            const dateInput = document.getElementById('attendanceDatePicker');
+            const selectedDate = dateInput.value || new Date().toISOString().split('T')[0];
+            const tbody = document.getElementById('attendanceSmartTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const attRecords = appState.attendance.filter(a => a.date === selectedDate);
+
+            let staffList = [
+                ...appState.drivers.map(d => ({ id: d.id, name: d.name, role: 'driver', roleName: 'سائق حافلة', area: d.area || '-', phone: d.phone || '-' })),
+                ...appState.supervisors.map(s => ({ id: s.id, name: s.name, role: 'supervisor', roleName: 'مشرفة حافلة', area: s.area || '-', phone: s.phone || '-' }))
+            ];
+
+            if (currentAttCategory === 'drivers') staffList = staffList.filter(s => s.role === 'driver');
+            if (currentAttCategory === 'supervisors') staffList = staffList.filter(s => s.role === 'supervisor');
+
+            let presentCount = 0;
+            let absentCount = 0;
+            let lateCount = 0;
+
+            if (staffList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">لا يوجد كادر مسجل لعرضه</td></tr>`;
+                return;
+            }
+
+            staffList.forEach(person => {
+                const existing = attRecords.find(r => r.personId === person.id);
+                const status = existing ? existing.status : 'present';
+                const time = existing ? existing.time : '06:45 ص';
+                const note = existing ? (existing.notes || '') : '';
+
+                if (status === 'present') presentCount++;
+                else if (status === 'absent') absentCount++;
+                else lateCount++;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition-colors';
+                tr.innerHTML = `
+                    <td class="p-3.5">
+                        <div class="font-bold text-slate-900">${person.name}</div>
+                        <span class="text-[10px] px-2 py-0.5 rounded font-bold ${person.role === 'driver' ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700'}">${person.roleName}</span>
+                    </td>
+                    <td class="p-3.5 font-bold text-slate-700">${person.area}</td>
+                    <td class="p-3.5 font-mono text-slate-500">${person.phone}</td>
+                    <td class="p-3.5 text-center">
+                        <div class="inline-flex p-1 bg-slate-100 rounded-xl gap-1">
+                            <button onclick="setAttendanceStatus('${person.id}', '${person.role}', '${selectedDate}', 'present')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${status === 'present' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">حاضر</button>
+                            <button onclick="setAttendanceStatus('${person.id}', '${person.role}', '${selectedDate}', 'absent')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${status === 'absent' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">غائب</button>
+                            <button onclick="setAttendanceStatus('${person.id}', '${person.role}', '${selectedDate}', 'late')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${status === 'late' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">متأخر</button>
+                            <button onclick="setAttendanceStatus('${person.id}', '${person.role}', '${selectedDate}', 'leave')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${status === 'leave' ? 'bg-slate-700 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">إجازة</button>
+                        </div>
+                    </td>
+                    <td class="p-3.5">
+                        <input type="text" value="${time}" class="input-modern py-1 text-xs font-mono text-center" onchange="updateAttendanceField('${person.id}', '${selectedDate}', 'time', this.value)">
+                    </td>
+                    <td class="p-3.5">
+                        <input type="text" value="${note}" placeholder="سبب الغياب أو ملاحظة..." class="input-modern py-1 text-xs" onchange="updateAttendanceField('${person.id}', '${selectedDate}', 'notes', this.value)">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('attStatTotal').textContent = staffList.length;
+            document.getElementById('attStatPresent').textContent = presentCount;
+            document.getElementById('attStatAbsent').textContent = absentCount;
+            document.getElementById('attStatLate').textContent = lateCount;
+        }
+
+        async function setAttendanceStatus(personId, role, date, status) {
+            const existingIndex = appState.attendance.findIndex(a => a.personId === personId && a.date === date);
+            const staffItem = (role === 'driver' ? appState.drivers : appState.supervisors).find(x => x.id === personId);
+            const name = staffItem?.name || '';
+
+            const record = {
+                personId,
+                personName: name,
+                type: role,
+                date,
+                status,
+                time: status === 'present' ? '06:45 ص' : '-',
+                notes: existingIndex > -1 ? (appState.attendance[existingIndex].notes || '') : ''
+            };
+
+            if (existingIndex > -1) {
+                record.id = appState.attendance[existingIndex].id;
+                appState.attendance[existingIndex] = record;
+            } else {
+                appState.attendance.push(record);
+            }
+
+            await DatabaseManager.saveData('attendance', record);
+            loadAttendanceForDate();
+            NotificationManager.show(`تم تحديث حالة ${name}`, 'success', 1500);
+        }
+
+        async function updateAttendanceField(personId, date, field, value) {
+            const record = appState.attendance.find(a => a.personId === personId && a.date === date);
+            if (record) {
+                record[field] = value;
+                await DatabaseManager.saveData('attendance', record);
+            }
+        }
+
+        async function markAllPresentToday() {
+            const dateInput = document.getElementById('attendanceDatePicker');
+            const selectedDate = dateInput.value || new Date().toISOString().split('T')[0];
+
+            showLoading('جاري تحضير الجميع تلقائياً...');
+            const toSave = [];
+
+            const allStaff = [
+                ...appState.drivers.map(d => ({ id: d.id, name: d.name, type: 'driver' })),
+                ...appState.supervisors.map(s => ({ id: s.id, name: s.name, type: 'supervisor' }))
+            ];
+
+            allStaff.forEach(s => {
+                const existing = appState.attendance.find(a => a.personId === s.id && a.date === selectedDate);
+                toSave.push({
+                    id: existing?.id,
+                    personId: s.id,
+                    personName: s.name,
+                    type: s.type,
+                    date: selectedDate,
+                    status: 'present',
+                    time: '06:45 ص',
+                    notes: ''
+                });
+            });
+
+            await DatabaseManager.saveBulk('attendance', toSave);
+            await loadData('attendance');
+            loadAttendanceForDate();
+            hideLoading();
+            NotificationManager.show('تم رصد حضور جميع السائقين والمشرفات بنجاح!', 'success');
+        }
+
+        function filterAttendanceCategory(cat) {
+            currentAttCategory = cat;
+            ['all', 'drivers', 'supervisors'].forEach(c => {
+                const btn = document.getElementById('tabAtt' + capitalize(c));
+                if (btn) {
+                    if (c === cat) {
+                        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 border border-slate-300 shadow-xs';
+                    } else {
+                        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition-all';
+                    }
+                }
+            });
+            loadAttendanceForDate();
+        }
+
+        function exportAttendanceReport() {
+            const date = document.getElementById('attendanceDatePicker').value || new Date().toISOString().split('T')[0];
+            const list = appState.attendance.filter(a => a.date === date);
+            if (list.length === 0) {
+                NotificationManager.show('لا توجد سجلات حضور مسجلة لهذا التاريخ', 'warning');
+                return;
+            }
+
+            const data = list.map(item => ({
+                'تاريخ التحضير': item.date,
+                'الاسم': item.personName,
+                'الصفة': item.type === 'driver' ? 'سائق' : 'مشرفة',
+                'الحالة': item.status === 'present' ? 'حاضر' : (item.status === 'absent' ? 'غائب' : 'متأخر'),
+                'وقت الوصول': item.time || '-',
+                'الملاحظات': item.notes || '-'
+            }));
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(data);
+            ws['!dir'] = "rtl";
+            XLSX.utils.book_append_sheet(wb, ws, `حضور_${date}`);
+            XLSX.writeFile(wb, `تقرير_حضور_المنيرة_${date}.xlsx`);
+            NotificationManager.show('تم تصدير كشف الحضور بنجاح', 'success');
+        }
+
+        // ==========================================
+        // SETTINGS & LOGO (URL BASED)
+        // ==========================================
+        function resetLogoToDefault() {
+            const meta = AuthSettingsManager.getSchoolMeta();
+            meta.logo = '';
+            AuthSettingsManager.saveSchoolMeta(meta);
+            const input = document.getElementById('settingsLogoUrlInput');
+            if (input) input.value = '';
+            previewLogoFromUrl('');
+            NotificationManager.show('تمت استعادة اللوجو الافتراضي للمدرسة', 'info');
+        }
+
+        function saveSchoolMetadata() {
+            const name = document.getElementById('settingsSchoolNameInput').value.trim();
+            const phone = document.getElementById('settingsSchoolPhoneInput').value.trim();
+            const logoUrl = document.getElementById('settingsLogoUrlInput').value.trim();
+            
+            const meta = AuthSettingsManager.getSchoolMeta();
+            meta.name = name || 'مدرسة المنيرة الخاصة';
+            meta.phone = phone;
+            meta.logo = logoUrl;
+            AuthSettingsManager.saveSchoolMeta(meta);
+            NotificationManager.show('تم حفظ بيانات هوية ورابط شعار مدرسة المنيرة بنجاح', 'success');
+        }
+
+        function handleAccountUpdate(event, accountKey) {
+            event.preventDefault();
+            const accounts = AuthSettingsManager.getAccounts();
+
+            if (accountKey === 'transport') {
+                const u = document.getElementById('transportUserField').value.trim();
+                const p = document.getElementById('transportPassField').value.trim();
+                accounts.transport.username = u;
+                accounts.transport.password = p;
+                NotificationManager.show('تم تحديث بيانات حساب مسؤول النقل بنجاح', 'success');
+            } else if (accountKey === 'admin') {
+                const u = document.getElementById('adminUserField').value.trim();
+                const p = document.getElementById('adminPassField').value.trim();
+                accounts.admin.username = u;
+                accounts.admin.password = p;
+                NotificationManager.show('تم تحديث بيانات حساب مدير المدرسة بنجاح', 'success');
+            }
+
+            AuthSettingsManager.saveAccounts(accounts);
+        }
+
+        // ==========================================
+        // BULK SYSTEM & SELECTION
+        // ==========================================
+        function toggleItemSelection(section, id, isChecked) {
+            if (!selectedItems[section]) selectedItems[section] = new Set();
+            if (isChecked) {
+                selectedItems[section].add(id);
+            } else {
+                selectedItems[section].delete(id);
+            }
+            updateBulkActionBar();
+        }
+
+        function toggleSelectAll(section, isChecked) {
+            if (!selectedItems[section]) selectedItems[section] = new Set();
+            const list = appState[section] || [];
+            
+            if (isChecked) {
+                list.forEach(item => selectedItems[section].add(item.id));
+            } else {
+                selectedItems[section].clear();
+            }
+
+            document.querySelectorAll(`.row-checkbox-${section}`).forEach(cb => cb.checked = isChecked);
+            updateBulkActionBar();
+        }
+
+        function clearSelection() {
+            Object.keys(selectedItems).forEach(k => selectedItems[k]?.clear());
+            document.querySelectorAll('.custom-checkbox').forEach(cb => cb.checked = false);
+            updateBulkActionBar();
+        }
+
+        function updateBulkActionBar() {
+            const currentSet = selectedItems[currentActiveSection];
+            const count = currentSet ? currentSet.size : 0;
+            const bar = document.getElementById('bulkActionBar');
+
+            if (count > 0 && SessionManager.getRole() === 'admin') {
+                document.getElementById('selectedCountBadge').textContent = count;
+                bar.classList.add('show');
+            } else {
+                bar.classList.remove('show');
+            }
+
+            const masterCb = document.getElementById(`selectAll_${currentActiveSection}`);
+            if (masterCb) {
+                const total = (appState[currentActiveSection] || []).length;
+                masterCb.checked = (total > 0 && count === total);
+            }
+        }
+
+        function confirmBulkDelete() {
+            const section = currentActiveSection;
+            const set = selectedItems[section];
+            if (!set || set.size === 0) return;
+
+            const count = set.size;
+            showConfirmModal(
+                'تأكيد حذف العناصر المحددة',
+                `أنت على وشك حذف <strong>${count}</strong> عنصر محدد من قسم (<strong>${section}</strong>). هل تريد المتابعة؟`,
+                async () => {
+                    showLoading(`جاري حذف ${count} عنصر...`);
+                    try {
+                        const ids = Array.from(set);
+                        await DatabaseManager.deleteBulk(section, ids);
+                        await loadData(section);
+                        clearSelection();
+                        loadSectionData(section);
+                        updateDashboardStats();
+                        NotificationManager.show(`تم حذف ${count} عنصر بنجاح!`, 'success');
+                    } catch (err) {
+                        NotificationManager.show('حدث خطأ أثناء الحذف', 'error');
+                    } finally {
+                        hideLoading();
+                        closeConfirmModal();
+                    }
+                }
+            );
+        }
+
+        function confirmDeleteAllCurrentSection() {
+            const section = currentActiveSection;
+            const total = (appState[section] || []).length;
+            if (total === 0) {
+                NotificationManager.show('لا توجد بيانات لحذفها في هذا القسم', 'warning');
+                return;
+            }
+
+            showConfirmModal(
+                '⚠️ تحذير: حذف كامل بيانات القسم',
+                `أنت على وشك مسح جميع السجلات (${total}) في قسم (<strong>${section}</strong>)!`,
+                async () => {
+                    showLoading(`جاري تفريغ بيانات القسم...`);
+                    try {
+                        const allIds = appState[section].map(i => i.id);
+                        await DatabaseManager.deleteBulk(section, allIds);
+                        await loadData(section);
+                        clearSelection();
+                        loadSectionData(section);
+                        updateDashboardStats();
+                        NotificationManager.show(`تم مسح سجلات القسم بالكامل`, 'success');
+                    } catch (err) {
+                        NotificationManager.show('حدث خطأ أثناء الحذف', 'error');
+                    } finally {
+                        hideLoading();
+                        closeConfirmModal();
+                    }
+                }
+            );
+        }
+
+        function showConfirmModal(title, message, onConfirmCallback) {
+            document.getElementById('confirmModalTitle').innerHTML = title;
+            document.getElementById('confirmModalDesc').innerHTML = message;
+            const proceedBtn = document.getElementById('confirmProceedBtn');
+            proceedBtn.onclick = onConfirmCallback;
+            document.getElementById('confirmModal').classList.remove('hidden');
+            document.getElementById('confirmModal').classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            document.getElementById('confirmModal').classList.remove('flex');
+        }
+
+        function renderActionButtons(section, id, recordName) {
+            const role = SessionManager.getRole();
+            let html = `<div class="flex justify-center gap-1.5">`;
+            html += `<button onclick="openCommentModal('${section}', '${id}', '${recordName.replace(/'/g, "\\'")}')" class="btn-action btn-comment" title="ملاحظة أو توجيه"><i class="fas fa-comment-dots"></i></button>`;
+
+            if (section === 'students' && role === 'admin') {
+                html += `<button onclick="openSiblingForm('${id}')" class="btn-action btn-sibling" title="إضافة أخ/أخت في نفس الحافلة والمنطقة"><i class="fas fa-user-group"></i></button>`;
+            }
+
+            if (role === 'admin') {
+                html += `
+                    <button onclick="edit${capitalize(section)}('${id}')" class="btn-action btn-edit" title="تعديل"><i class="fas fa-pen-to-square"></i></button>
+                    <button onclick="singleDelete('${section}', '${id}', '${recordName.replace(/'/g, "\\'")}')" class="btn-action btn-delete" title="حذف"><i class="fas fa-trash-can"></i></button>
+                `;
+            }
+            html += `</div>`;
+            return html;
+        }
+
+        function singleDelete(section, id, name) {
+            showConfirmModal(
+                'تأكيد الحذف الفردي',
+                `هل أنت متأكد من حذف السجل: <strong>${name}</strong>؟`,
+                async () => {
+                    showLoading('جاري الحذف...');
+                    try {
+                        await DatabaseManager.deleteData(section, id);
+                        await loadData(section);
+                        if (selectedItems[section]) selectedItems[section].delete(id);
+                        loadSectionData(section);
+                        updateDashboardStats();
+                        NotificationManager.show(`تم الحذف بنجاح`, 'success');
+                    } catch (e) {
+                        NotificationManager.show('خطأ في الحذف', 'error');
+                    } finally {
+                        hideLoading();
+                        closeConfirmModal();
+                    }
+                }
+            );
+        }
+
+        function capitalize(s) {
+            return s.charAt(0).toUpperCase() + s.slice(1);
+        }
+
+        // ==========================================
+        // STUDENTS LOGIC
+        // ==========================================
+        function renderStudentsTable(data = null) {
+            const tbody = document.getElementById('studentsTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const list = data || appState.students;
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400 font-medium">لا توجد سجلات طلاب مسجلة</td></tr>`;
+                return;
+            }
+
+            list.forEach(student => {
+                const sup = appState.supervisors.find(s => s.id === student.supervisorId)?.name || student.supervisorName || '-';
+                const drv = appState.drivers.find(d => d.id === student.driverId)?.name || student.driverName || '-';
+                const isChecked = selectedItems.students.has(student.id);
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition-colors';
+                tr.innerHTML = `
+                    <td class="p-3 text-center admin-only-block">
+                        <input type="checkbox" class="custom-checkbox row-checkbox-students" value="${student.id}" ${isChecked ? 'checked' : ''} onchange="toggleItemSelection('students', '${student.id}', this.checked)">
+                    </td>
+                    <td class="p-3 font-bold text-sky-700 font-mono">${student.aysisNumber || '-'}</td>
+                    <td class="p-3 font-bold text-slate-800">${student.name}</td>
+                    <td class="p-3 font-semibold">${student.grade || '-'}</td>
+                    <td class="p-3 text-slate-600">
+                        <span class="block font-bold text-slate-700">${student.academicYear || '2026-2027'}</span>
+                        <span class="text-[11px] text-slate-500">${student.semester || 'الفصل الأول'}</span>
+                    </td>
+                    <td class="p-3 font-bold text-slate-700">${student.area || '-'}</td>
+                    <td class="p-3">${sup}</td>
+                    <td class="p-3">${drv}</td>
+                    <td class="p-3 text-center">${renderActionButtons('students', student.id, student.name)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function applyStudentFilters() {
+            const year = document.getElementById('studentYearFilter').value;
+            const sem = document.getElementById('studentSemesterFilter').value;
+            const q = document.getElementById('studentSearch').value.toLowerCase().trim();
+
+            const filtered = appState.students.filter(student => {
+                const matchYear = !year || student.academicYear === year;
+                const matchSem = !sem || student.semester === sem;
+                const matchQ = !q || 
+                    (student.name && student.name.toLowerCase().includes(q)) || 
+                    (student.aysisNumber && student.aysisNumber.includes(q)) ||
+                    (student.area && student.area.toLowerCase().includes(q));
+                return matchYear && matchSem && matchQ;
+            });
+
+            renderStudentsTable(filtered);
+        }
+
+        function resetStudentFilters() {
+            document.getElementById('studentYearFilter').value = '';
+            document.getElementById('studentSemesterFilter').value = '';
+            document.getElementById('studentSearch').value = '';
+            renderStudentsTable();
+        }
+
+        function openBatchStudentForm() {
+            const yearOpts = ACADEMIC_YEARS.map(y => `<option value="${y}" ${y === '2026-2027' ? 'selected' : ''}>${y}</option>`).join('');
+            const semOpts = ACADEMIC_SEMESTERS.map(s => `<option value="${s}" ${s === 'الفصل الدراسي الأول' ? 'selected' : ''}>${s}</option>`).join('');
+            const supOpts = appState.supervisors.map(s => `<option value="${s.id}" data-name="${s.name}">${s.name} (${s.area || 'عام'})</option>`).join('');
+            const drvOpts = appState.drivers.map(d => `<option value="${d.id}" data-name="${d.name}">${d.name} (${d.area || 'عام'})</option>`).join('');
+            
+            const existingAreas = Array.from(new Set(appState.students.map(s => s.area?.trim()).filter(Boolean)));
+            const areaDatalist = existingAreas.map(a => `<option value="${a}">`).join('');
+
+            document.getElementById('modalTitle').innerHTML = `
+                <i class="fas fa-layer-group text-emerald-600"></i>
+                <span>إدخال طلاب لمنطقة واحدة (مدرسة المنيرة)</span>
+            `;
+
+            document.getElementById('modalContent').innerHTML = `
+                <form id="batchStudentForm" class="space-y-4">
+                    <div class="p-4 bg-sky-50/60 rounded-2xl border border-sky-200">
+                        <h4 class="text-xs font-black text-sky-900 mb-2.5">1. البيانات الموحدة للمنطقة:</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">المنطقة السكنية *</label>
+                                <input type="text" id="batchArea" list="batchAreaList" placeholder="اسم المنطقة..." class="input-modern text-xs font-bold" required>
+                                <datalist id="batchAreaList">${areaDatalist}</datalist>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">المشرفة المخصصة *</label>
+                                <select id="batchSupervisor" class="input-modern text-xs" required>
+                                    <option value="">اختر المشرفة...</option>
+                                    ${supOpts}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">السائق المخصص *</label>
+                                <select id="batchDriver" class="input-modern text-xs" required>
+                                    <option value="">اختر السائق...</option>
+                                    ${drvOpts}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">السنة الدراسية *</label>
+                                <select id="batchYear" class="input-modern text-xs" required>${yearOpts}</select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">الفصل الدراسي *</label>
+                                <select id="batchSemester" class="input-modern text-xs" required>${semOpts}</select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-2xl p-3 sm:p-4 bg-white">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-xs font-black text-slate-900">2. قائمة الطلاب</h4>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="addBatchStudentRow()" class="bg-sky-50 text-sky-700 px-2.5 py-1 rounded-lg text-xs font-bold">+ سطر</button>
+                                <button type="button" onclick="addBatchStudentRow(5)" class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg text-xs font-bold">+ 5 أسطر</button>
+                            </div>
+                        </div>
+
+                        <div class="max-h-64 overflow-y-auto border border-slate-200 rounded-xl">
+                            <table class="min-w-full divide-y divide-slate-200 text-right text-xs">
+                                <thead class="bg-slate-50 font-bold text-slate-600 sticky top-0">
+                                    <tr>
+                                        <th class="p-2 w-10 text-center">م</th>
+                                        <th class="p-2 w-32">رقم الاسيس *</th>
+                                        <th class="p-2">اسم الطالب رباعي *</th>
+                                        <th class="p-2 w-32">الصف *</th>
+                                        <th class="p-2 w-10 text-center">حذف</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="batchRowsTbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                        <span id="batchCountTracker" class="text-xs font-bold text-slate-500">العدد: <strong class="text-sky-700">0</strong></span>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">إلغاء</button>
+                            <button type="submit" class="btn-muneera bg-emerald-600 hover:bg-emerald-700 text-xs">حفظ كافة الطلاب</button>
+                        </div>
+                    </div>
+                </form>
+            `;
+
+            addBatchStudentRow(3);
+            showModal('max-w-4xl');
+
+            document.getElementById('batchStudentForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await handleBatchSubmit();
+            });
+        }
+
+        function addBatchStudentRow(count = 1) {
+            const tbody = document.getElementById('batchRowsTbody');
+            if (!tbody) return;
+
+            for (let i = 0; i < count; i++) {
+                const rowIdx = tbody.children.length + 1;
+                const tr = document.createElement('tr');
+                tr.className = 'batch-student-row';
+                tr.innerHTML = `
+                    <td class="p-2 text-center font-mono font-bold text-slate-400 row-index">${rowIdx}</td>
+                    <td class="p-2"><input type="text" class="input-modern py-1 text-xs font-mono row-aysis" placeholder="الاسيس" required></td>
+                    <td class="p-2"><input type="text" class="input-modern py-1 text-xs row-name" placeholder="اسم الطالب" required></td>
+                    <td class="p-2"><input type="text" class="input-modern py-1 text-xs row-grade" placeholder="الصف" required></td>
+                    <td class="p-2 text-center">
+                        <button type="button" onclick="this.closest('tr').remove(); updateBatchRowCount();" class="text-rose-500 p-1 hover:text-rose-700"><i class="fas fa-trash-can"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+            updateBatchRowCount();
+        }
+
+        function updateBatchRowCount() {
+            const tbody = document.getElementById('batchRowsTbody');
+            const tracker = document.getElementById('batchCountTracker');
+            if (tracker && tbody) {
+                tracker.innerHTML = `العدد: <strong class="text-sky-700">${tbody.children.length}</strong>`;
+            }
+        }
+
+        async function handleBatchSubmit() {
+            const area = document.getElementById('batchArea').value.trim();
+            const supSelect = document.getElementById('batchSupervisor');
+            const drvSelect = document.getElementById('batchDriver');
+            const year = document.getElementById('batchYear').value;
+            const semester = document.getElementById('batchSemester').value;
+
+            const supervisorId = supSelect.value;
+            const supervisorName = supSelect.selectedIndex > 0 ? supSelect.options[supSelect.selectedIndex].getAttribute('data-name') : '';
+            const driverId = drvSelect.value;
+            const driverName = drvSelect.selectedIndex > 0 ? drvSelect.options[drvSelect.selectedIndex].getAttribute('data-name') : '';
+
+            const rows = document.querySelectorAll('.batch-student-row');
+            const studentsToSave = [];
+
+            rows.forEach(row => {
+                const aysis = row.querySelector('.row-aysis').value.trim();
+                const name = row.querySelector('.row-name').value.trim();
+                const grade = row.querySelector('.row-grade').value.trim();
+
+                if (name) {
+                    studentsToSave.push({
+                        aysisNumber: aysis,
+                        name: name,
+                        grade: grade,
+                        area: area,
+                        supervisorId: supervisorId,
+                        supervisorName: supervisorName,
+                        driverId: driverId,
+                        driverName: driverName,
+                        academicYear: year,
+                        semester: semester
+                    });
+                }
+            });
+
+            if (studentsToSave.length === 0) {
+                NotificationManager.show('الرجاء كتابة بيانات طالب واحد على الأقل', 'error');
+                return;
+            }
+
+            showLoading(`جاري حفظ ${studentsToSave.length} طالب سحابياً...`);
+            try {
+                await DatabaseManager.saveBulk('students', studentsToSave);
+                await loadData('students');
+                renderStudentsTable();
+                updateDashboardStats();
+                closeModal();
+                NotificationManager.show(`تمت إضافة ${studentsToSave.length} طالب لمنطقة "${area}"!`, 'success');
+            } catch (err) {
+                NotificationManager.show('خطأ في حفظ البيانات', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function openStudentForm(studentId = null, prefillData = null) {
+            editingId = studentId;
+            const student = studentId ? appState.students.find(s => s.id === studentId) : prefillData;
+            const isReadOnly = SessionManager.getRole() === 'manager';
+
+            const yearOpts = ACADEMIC_YEARS.map(y => `<option value="${y}" ${student?.academicYear === y ? 'selected' : (y === '2026-2027' && !student ? 'selected' : '')}>${y}</option>`).join('');
+            const semOpts = ACADEMIC_SEMESTERS.map(s => `<option value="${s}" ${student?.semester === s ? 'selected' : (s === 'الفصل الدراسي الأول' && !student ? 'selected' : '')}>${s}</option>`).join('');
+            
+            const supOpts = appState.supervisors.map(s => `<option value="${s.id}" ${student?.supervisorId === s.id ? 'selected' : ''}>${s.name} (${s.area || ''})</option>`).join('');
+            const drvOpts = appState.drivers.map(d => `<option value="${d.id}" ${student?.driverId === d.id ? 'selected' : ''}>${d.name} (${d.area || ''})</option>`).join('');
+
+            const title = studentId ? 'تعديل بيانات طالب' : (prefillData ? '👨‍👩‍👧‍👦 إضافة أخ / أخت' : 'إضافة طالب جديد');
+
+            document.getElementById('modalTitle').innerHTML = `
+                <i class="fas fa-user-graduate text-sky-600"></i>
+                <span>${title}</span>
+            `;
+
+            document.getElementById('modalContent').innerHTML = `
+                <form id="studentForm" class="space-y-3">
+                    ${prefillData ? `<div class="p-2.5 bg-emerald-50 text-emerald-800 rounded-xl text-xs font-bold border border-emerald-200">تم نسخ المنطقة والمشرفة والسائق تلقائياً!</div>` : ''}
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">رقم الطالب (الاسيس) *</label>
+                            <input type="text" id="aysisNumber" value="${student?.aysisNumber && !prefillData ? student.aysisNumber : ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">اسم الطالب رباعي *</label>
+                            <input type="text" id="studentName" value="${student?.name && !prefillData ? student.name : ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">الصف الدراسي *</label>
+                            <input type="text" id="grade" value="${student?.grade && !prefillData ? student.grade : ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">المنطقة السكنية *</label>
+                            <input type="text" id="area" value="${student?.area || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">السنة الدراسية *</label>
+                            <select id="academicYear" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>${yearOpts}</select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">الفصل الدراسي *</label>
+                            <select id="semester" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>${semOpts}</select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">المشرفة</label>
+                            <select id="supervisorId" class="input-modern text-xs" ${isReadOnly ? 'disabled' : ''}><option value="">اختر المشرفة</option>${supOpts}</select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">السائق</label>
+                            <select id="driverId" class="input-modern text-xs" ${isReadOnly ? 'disabled' : ''}><option value="">اختر السائق</option>${drvOpts}</select>
+                        </div>
+                    </div>
+
+                    ${!isReadOnly ? `
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">إلغاء</button>
+                            <button type="submit" class="btn-muneera text-xs"><i class="fas fa-save ml-1"></i> حفظ</button>
+                        </div>
+                    ` : ''}
+                </form>
+            `;
+
+            if (!isReadOnly) {
+                document.getElementById('studentForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    showLoading();
+
+                    const supSelect = document.getElementById('supervisorId');
+                    const drvSelect = document.getElementById('driverId');
+
+                    const data = {
+                        aysisNumber: document.getElementById('aysisNumber').value.trim(),
+                        name: document.getElementById('studentName').value.trim(),
+                        grade: document.getElementById('grade').value.trim(),
+                        area: document.getElementById('area').value.trim(),
+                        academicYear: document.getElementById('academicYear').value,
+                        semester: document.getElementById('semester').value,
+                        supervisorId: supSelect.value,
+                        supervisorName: supSelect.selectedIndex > 0 ? supSelect.options[supSelect.selectedIndex].text.split('(')[0].trim() : '',
+                        driverId: drvSelect.value,
+                        driverName: drvSelect.selectedIndex > 0 ? drvSelect.options[drvSelect.selectedIndex].text.split('(')[0].trim() : ''
+                    };
+
+                    if (editingId) data.id = editingId;
+
+                    await DatabaseManager.saveData('students', data);
+                    await loadData('students');
+                    renderStudentsTable();
+                    updateDashboardStats();
+                    hideLoading();
+                    closeModal();
+                    NotificationManager.show('تم حفظ بيانات الطالب', 'success');
+                });
+            }
+            showModal('max-w-lg');
+        }
+
+        function openSiblingForm(id) {
+            const student = appState.students.find(s => s.id === id);
+            if (student) openStudentForm(null, student);
+        }
+
+        function editStudents(id) { openStudentForm(id); }
+
+        // ==========================================
+        // TRIP MANIFESTS
+        // ==========================================
+        function renderTripManifests() {
+            const container = document.getElementById('manifestContainersList');
+            const areaFilterSelect = document.getElementById('manifestAreaFilter');
+            if (!container) return;
+
+            const areas = Array.from(new Set(appState.students.map(s => s.area?.trim()).filter(Boolean))).sort();
+            const currentSelected = areaFilterSelect.value;
+            
+            areaFilterSelect.innerHTML = '<option value="">جميع المناطق المتاحة</option>';
+            areas.forEach(a => {
+                areaFilterSelect.innerHTML += `<option value="${a}" ${currentSelected === a ? 'selected' : ''}>منطقة: ${a}</option>`;
+            });
+
+            const grouped = {};
+            appState.students.forEach(st => {
+                const areaKey = st.area?.trim() || 'منطقة غير محددة';
+                if (currentSelected && currentSelected !== areaKey) return;
+                if (!grouped[areaKey]) grouped[areaKey] = [];
+                grouped[areaKey].push(st);
+            });
+
+            container.innerHTML = '';
+            const areaKeys = Object.keys(grouped);
+
+            if (areaKeys.length === 0) {
+                container.innerHTML = `
+                    <div class="card-modern p-8 text-center text-slate-400">
+                        <i class="fas fa-bus text-4xl mb-3 text-slate-300"></i>
+                        <p class="text-sm font-bold">لا توجد رحلات أو طلاب مسجلين في هذه المنطقة.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const schoolName = AuthSettingsManager.getSchoolMeta().name;
+
+            areaKeys.forEach((areaName, index) => {
+                const studentsInArea = grouped[areaName];
+                const primarySup = studentsInArea.find(s => s.supervisorName)?.supervisorName || '-';
+                const primaryDrv = studentsInArea.find(s => s.driverName)?.driverName || '-';
+
+                const card = document.createElement('div');
+                card.className = 'card-modern mb-6 p-6 border-slate-200';
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between pb-4 mb-4 border-b border-slate-200 gap-2">
+                        <div>
+                            <span class="text-[11px] font-black text-sky-700 block">${schoolName} • قسم النقل</span>
+                            <h3 class="text-base font-black text-slate-900 mt-0.5">كشف رحلة منطقة: ${areaName}</h3>
+                            <p class="text-xs text-slate-500 font-medium">عدد الطلاب: <span class="font-bold text-sky-700">${studentsInArea.length} طالب/طالبة</span></p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 text-xs font-bold text-slate-700">
+                            <span class="bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-100"><i class="fas fa-user-tie text-sky-600 ml-1"></i> المشرفة: ${primarySup}</span>
+                            <span class="bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-100"><i class="fas fa-id-card text-amber-600 ml-1"></i> السائق: ${primaryDrv}</span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-100 text-right text-xs">
+                            <thead class="bg-slate-50 font-bold text-slate-600">
+                                <tr>
+                                    <th class="p-2 w-8 text-center">م</th>
+                                    <th class="p-2">رقم الاسيس</th>
+                                    <th class="p-2">اسم الطالب</th>
+                                    <th class="p-2">الصف</th>
+                                    <th class="p-2">السنة والفصل</th>
+                                    <th class="p-2">المشرفة</th>
+                                    <th class="p-2">السائق</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-slate-700">
+                                ${studentsInArea.map((st, i) => `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="p-2 font-mono text-center font-bold text-slate-400">${i + 1}</td>
+                                        <td class="p-2 font-bold text-sky-700 font-mono">${st.aysisNumber || '-'}</td>
+                                        <td class="p-2 font-bold text-slate-800">${st.name}</td>
+                                        <td class="p-2">${st.grade || '-'}</td>
+                                        <td class="p-2 text-slate-500">${st.academicYear || ''} - ${st.semester || ''}</td>
+                                        <td class="p-2">${st.supervisorName || primarySup}</td>
+                                        <td class="p-2">${st.driverName || primaryDrv}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // SUPERVISORS, DRIVERS, BUSES, FUEL, MAINT, ETC.
+        // ==========================================
+        function renderSupervisorsTable() {
+            const tbody = document.getElementById('supervisorsTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            appState.supervisors.forEach(s => {
+                const statusInfo = getExpiryStatus(s.expiryDate);
+                const isChecked = selectedItems.supervisors.has(s.id);
+                const tr = document.createElement('tr');
+                tr.className = `hover:bg-slate-50 ${statusInfo.status === 'expired' ? 'bg-rose-50/40' : (statusInfo.status === 'warning' ? 'bg-amber-50/40' : '')}`;
+                tr.innerHTML = `
+                    <td class="p-3 text-center admin-only-block">
+                        <input type="checkbox" class="custom-checkbox row-checkbox-supervisors" value="${s.id}" ${isChecked ? 'checked' : ''} onchange="toggleItemSelection('supervisors', '${s.id}', this.checked)">
+                    </td>
+                    <td class="p-3 font-bold text-sky-700 font-mono">${s.permitNumber || '-'}</td>
+                    <td class="p-3 font-bold text-slate-800">${s.name}</td>
+                    <td class="p-3 font-mono">${s.phone || '-'}</td>
+                    <td class="p-3">${s.area || '-'}</td>
+                    <td class="p-3 font-bold font-mono">${s.expiryDate || '-'}</td>
+                    <td class="p-3 text-center"><span class="status-badge ${statusInfo.badgeClass}">${statusInfo.text}</span></td>
+                    <td class="p-3 text-center">${renderActionButtons('supervisors', s.id, s.name)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openSupervisorForm(id = null) {
+            editingId = id;
+            const sup = id ? appState.supervisors.find(s => s.id === id) : null;
+            const isReadOnly = SessionManager.getRole() === 'manager';
+
+            document.getElementById('modalTitle').textContent = id ? 'تعديل مشرفة' : 'إضافة مشرفة جديدة';
+            document.getElementById('modalContent').innerHTML = `
+                <form id="supForm" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">رقم التصريح *</label>
+                        <input type="text" id="supPermit" value="${sup?.permitNumber || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">اسم المشرفة *</label>
+                        <input type="text" id="supName" value="${sup?.name || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">الهاتف *</label>
+                        <input type="text" id="supPhone" value="${sup?.phone || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">المنطقة *</label>
+                        <input type="text" id="supArea" value="${sup?.area || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">تاريخ انتهاء التصريح *</label>
+                        <input type="date" id="supExpiry" value="${sup?.expiryDate || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    ${!isReadOnly ? `
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">إلغاء</button>
+                            <button type="submit" class="btn-muneera text-xs">حفظ</button>
+                        </div>
+                    ` : ''}
+                </form>
+            `;
+
+            if (!isReadOnly) {
+                document.getElementById('supForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    showLoading();
+                    const data = {
+                        permitNumber: document.getElementById('supPermit').value.trim(),
+                        name: document.getElementById('supName').value.trim(),
+                        phone: document.getElementById('supPhone').value.trim(),
+                        area: document.getElementById('supArea').value.trim(),
+                        expiryDate: document.getElementById('supExpiry').value
+                    };
+                    if (editingId) data.id = editingId;
+                    await DatabaseManager.saveData('supervisors', data);
+                    await loadData('supervisors');
+                    renderSupervisorsTable();
+                    updateDashboardStats();
+                    checkAndRenderExpiryAlerts();
+                    hideLoading();
+                    closeModal();
+                    NotificationManager.show('تم الحفظ بنجاح', 'success');
+                });
+            }
+            showModal('max-w-lg');
+        }
+
+        function editSupervisors(id) { openSupervisorForm(id); }
+
+        function renderDriversTable() {
+            const tbody = document.getElementById('driversTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            appState.drivers.forEach(d => {
+                const statusInfo = getExpiryStatus(d.expiryDate);
+                const isChecked = selectedItems.drivers.has(d.id);
+                const tr = document.createElement('tr');
+                tr.className = `hover:bg-slate-50 ${statusInfo.status === 'expired' ? 'bg-rose-50/40' : (statusInfo.status === 'warning' ? 'bg-amber-50/40' : '')}`;
+                tr.innerHTML = `
+                    <td class="p-3 text-center admin-only-block">
+                        <input type="checkbox" class="custom-checkbox row-checkbox-drivers" value="${d.id}" ${isChecked ? 'checked' : ''} onchange="toggleItemSelection('drivers', '${d.id}', this.checked)">
+                    </td>
+                    <td class="p-3 font-bold text-sky-700 font-mono">${d.permitNumber || '-'}</td>
+                    <td class="p-3 font-bold text-slate-800">${d.name}</td>
+                    <td class="p-3 font-mono">${d.phone || '-'}</td>
+                    <td class="p-3">${d.area || '-'}</td>
+                    <td class="p-3 font-bold font-mono">${d.expiryDate || '-'}</td>
+                    <td class="p-3 text-center"><span class="status-badge ${statusInfo.badgeClass}">${statusInfo.text}</span></td>
+                    <td class="p-3 text-center">${renderActionButtons('drivers', d.id, d.name)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openDriverForm(id = null) {
+            editingId = id;
+            const drv = id ? appState.drivers.find(d => d.id === id) : null;
+            const isReadOnly = SessionManager.getRole() === 'manager';
+
+            document.getElementById('modalTitle').textContent = id ? 'تعديل سائق' : 'إضافة سائق جديد';
+            document.getElementById('modalContent').innerHTML = `
+                <form id="drvForm" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">رقم التصريح *</label>
+                        <input type="text" id="drvPermit" value="${drv?.permitNumber || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">اسم السائق *</label>
+                        <input type="text" id="drvName" value="${drv?.name || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">الهاتف *</label>
+                        <input type="text" id="drvPhone" value="${drv?.phone || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">المنطقة *</label>
+                        <input type="text" id="drvArea" value="${drv?.area || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">تاريخ انتهاء التصريح *</label>
+                        <input type="date" id="drvExpiry" value="${drv?.expiryDate || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    ${!isReadOnly ? `
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">إلغاء</button>
+                            <button type="submit" class="btn-muneera text-xs">حفظ</button>
+                        </div>
+                    ` : ''}
+                </form>
+            `;
+
+            if (!isReadOnly) {
+                document.getElementById('drvForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    showLoading();
+                    const data = {
+                        permitNumber: document.getElementById('drvPermit').value.trim(),
+                        name: document.getElementById('drvName').value.trim(),
+                        phone: document.getElementById('drvPhone').value.trim(),
+                        area: document.getElementById('drvArea').value.trim(),
+                        expiryDate: document.getElementById('drvExpiry').value
+                    };
+                    if (editingId) data.id = editingId;
+                    await DatabaseManager.saveData('drivers', data);
+                    await loadData('drivers');
+                    renderDriversTable();
+                    updateDashboardStats();
+                    checkAndRenderExpiryAlerts();
+                    hideLoading();
+                    closeModal();
+                    NotificationManager.show('تم حفظ بيانات السائق', 'success');
+                });
+            }
+            showModal('max-w-lg');
+        }
+
+        function editDrivers(id) { openDriverForm(id); }
+
+        function renderBusesTable() {
+            const tbody = document.getElementById('busesTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            appState.buses.forEach(b => {
+                const dotStatus = getExpiryStatus(b.dotExpiryDate);
+                const ownStatus = getExpiryStatus(b.ownershipExpiryDate);
+                const isChecked = selectedItems.buses.has(b.id);
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="p-3 text-center admin-only-block">
+                        <input type="checkbox" class="custom-checkbox row-checkbox-buses" value="${b.id}" ${isChecked ? 'checked' : ''} onchange="toggleItemSelection('buses', '${b.id}', this.checked)">
+                    </td>
+                    <td class="p-3 font-bold text-sky-700 font-mono">${b.number}</td>
+                    <td class="p-3">${b.company || '-'}</td>
+                    <td class="p-3">${b.type || '-'}</td>
+                    <td class="p-3 font-mono">${b.dotNumber || '-'}</td>
+                    <td class="p-3 text-center"><span class="status-badge ${dotStatus.badgeClass}">${dotStatus.text}</span></td>
+                    <td class="p-3 text-center"><span class="status-badge ${ownStatus.badgeClass}">${ownStatus.text}</span></td>
+                    <td class="p-3 text-center">${renderActionButtons('buses', b.id, `حافلة ${b.number}`)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openBusForm(id = null) {
+            editingId = id;
+            const bus = id ? appState.buses.find(b => b.id === id) : null;
+            const isReadOnly = SessionManager.getRole() === 'manager';
+
+            document.getElementById('modalTitle').textContent = id ? 'تعديل حافلة' : 'إضافة حافلة جديدة';
+            document.getElementById('modalContent').innerHTML = `
+                <form id="busForm" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">رقم الحافلة *</label>
+                        <input type="text" id="busNum" value="${bus?.number || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">الشركة *</label>
+                        <input type="text" id="busComp" value="${bus?.company || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">النوع</label>
+                        <input type="text" id="busType" value="${bus?.type || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : ''}>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">رقم ترخيص DOT</label>
+                        <input type="text" id="dotNum" value="${bus?.dotNumber || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : ''}>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">انتهاء DOT *</label>
+                            <input type="date" id="dotExp" value="${bus?.dotExpiryDate || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">انتهاء الملكية *</label>
+                            <input type="date" id="ownExp" value="${bus?.ownershipExpiryDate || ''}" class="input-modern text-xs" ${isReadOnly ? 'disabled' : 'required'}>
+                        </div>
+                    </div>
+                    ${!isReadOnly ? `
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">إلغاء</button>
+                            <button type="submit" class="btn-muneera text-xs">حفظ</button>
+                        </div>
+                    ` : ''}
+                </form>
+            `;
+
+            if (!isReadOnly) {
+                document.getElementById('busForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    showLoading();
+                    const data = {
+                        number: document.getElementById('busNum').value.trim(),
+                        company: document.getElementById('busComp').value.trim(),
+                        type: document.getElementById('busType').value.trim(),
+                        dotNumber: document.getElementById('dotNum').value.trim(),
+                        dotExpiryDate: document.getElementById('dotExp').value,
+                        ownershipExpiryDate: document.getElementById('ownExp').value
+                    };
+                    if (editingId) data.id = editingId;
+                    await DatabaseManager.saveData('buses', data);
+                    await loadData('buses');
+                    renderBusesTable();
+                    updateDashboardStats();
+                    checkAndRenderExpiryAlerts();
+                    hideLoading();
+                    closeModal();
+                });
+            }
+            showModal('max-w-lg');
+        }
+
+        function editBuses(id) { openBusForm(id); }
+
+        function renderFuelTable() {
+            const tbody = document.getElementById('fuelTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            appState.fuel.forEach(f => {
+                const busNum = appState.buses.find(b => b.id === f.busId)?.number || '-';
+                const drvName = appState.drivers.find(d => d.id === f.driverId)?.name || '-';
+                const isChecked = selectedItems.fuel.has(f.id);
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="p-3 text-center admin-only-block">
+                        <input type="checkbox" class="custom-checkbox row-checkbox-fuel" value="${f.id}" ${isChecked ? 'checked' : ''} onchange="toggleItemSelection('fuel', '${f.id}', this.checked)">
+                    </td>
+                    <td class="p-3 font-bold text-sky-700">حافلة ${busNum}</td>
+                    <td class="p-3">${drvName}</td>
+                    <td class="p-3 font-mono">${f.date || '-'}</td>
+                    <td class="p-3 font-bold text-emerald-600 font-mono">${f.amount || 0} درهم</td>
+                    <td class="p-3 text-center">${renderActionButtons('fuel', f.id, `تعبئة وقود ${busNum}`)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openFuelForm(id = null) {
+            editingId = id;
+            const fuel = id ? appState.fuel.find(f => f.id === id) : null;
+            const busOpts = appState.buses.map(b => `<option value="${b.id}" ${fuel?.busId === b.id ? 'selected' : ''}>حافلة ${b.number}</option>`).join('');
+            const drvOpts = appState.drivers.map(d => `<option value="${d.id}" ${fuel?.driverId === d.id ? 'selected' : ''}>${d.name}</option>`).join('');
+
+            document.getElementById('modalTitle').textContent = id ? 'تعديل سجل الوقود' : 'إضافة تعبئة وقود';
+            document.getElementById('modalContent').innerHTML = `
+                <form id="fuelForm" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">الحافلة *</label>
+                        <select id="fuelBus" class="input-modern text-xs" required><option value="">اختر الحافلة</option>${busOpts}</select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">السائق *</label>
+                        <select id="fuelDrv" class="input-modern text-xs" required><option value="">اختر السائق</option>${drvOpts}</select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">تاريخ التعبئة *</label>
+                        <input type="date" id="fuelDate" value="${fuel?.date || new Date().toISOString().split('T')[0]}" class="input-modern text-xs" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">المبلغ (درهم) *</label>
+                        <input type="number" id="fuelAmount" value="${fuel?.amount || ''}" class="input-modern text-xs" required>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">إلغاء</button>
+                        <button type="submit" class="btn-muneera text-xs">حفظ</button>
+                    </div>
+                </form>
+            `;
+
+            document.getElementById('fuelForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                showLoading();
+                const data = {
+                    busId: document.getElementById('fuelBus').value,
+                    driverId: document.getElementById('fuelDrv').value,
+                    date: document.getElementById('fuelDate').value,
+                    amount: parseFloat(document.getElementById('fuelAmount').value)
+                };
+                if (editingId) data.id = editingId;
+                await DatabaseManager.saveData('fuel', data);
+                await loadData('fuel');
+                renderFuelTable();
+                hideLoading();
+                closeModal();
+            });
+            showModal('max-w-lg');
+        }
+
+        function editFuel(id) { openFuelForm(id); }
+
+        function renderMaintenanceTable() {
+            const tbody = document.getElementById('maintenanceTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            appState.maintenance.forEach(m => {
+                const busNum = appState.buses.find(b => b.id === m.busId)?.number || '-';
+                const isChecked = selectedItems.maintenance.has(m.id);
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="p-3 text-center admin-only-block">
+                        <input type="checkbox" class="custom-checkbox row-checkbox-maintenance" value="${m.id}" ${isChecked ? 'checked' : ''} onchange="toggleItemSelection('maintenance', '${m.id}', this.checked)">
+                    </td>
+                    <td class="p-3 font-bold text-sky-700">${m.type}</td>
+                    <td class="p-3">حافلة ${busNum}</td>
+                    <td class="p-3 font-mono">${m.date || '-'}</td>
+                    <td class="p-3 font-bold text-rose-600 font-mono">${m.cost || 0} درهم</td>
+                    <td class="p-3 text-slate-600">${m.description || '-'}</td>
+                    <td class="p-3 text-center">${renderActionButtons('maintenance', m.id, m.type)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openMaintenanceForm(id = null) {
+            editingId = id;
+            const main = id ? appState.maintenance.find(m => m.id === id) : null;
+            const busOpts = appState.buses.map(b => `<option value="${b.id}" ${main?.busId === b.id ? 'selected' : ''}>حافلة ${b.number}</option>`).join('');
+
+            document.getElementById('modalTitle').textContent = id ? 'تعديل صيانة' : 'إضافة سجل صيانة';
+            document.getElementById('modalContent').innerHTML = `
+                <form id="mainForm" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">نوع الصيانة *</label>
+                        <input type="text" id="mainType" value="${main?.type || ''}" placeholder="تبديل زيت، إطارات..." class="input-modern text-xs" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">الحافلة *</label>
+                        <select id="mainBus" class="input-modern text-xs" required><option value="">اختر الحافلة</option>${busOpts}</select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">التاريخ *</label>
+                        <input type="date" id="mainDate" value="${main?.date || new Date().toISOString().split('T')[0]}" class="input-modern text-xs" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">التكلفة (درهم)</label>
+                        <input type="number" id="mainCost" value="${main?.cost || ''}" class="input-modern text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">الوصف</label>
+                        <input type="text" id="mainDesc" value="${main?.description || ''}" class="input-modern text-xs">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">إلغاء</button>
+                        <button type="submit" class="btn-muneera text-xs">حفظ</button>
+                    </div>
+                </form>
+            `;
+
+            document.getElementById('mainForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                showLoading();
+                const data = {
+                    type: document.getElementById('mainType').value.trim(),
+                    busId: document.getElementById('mainBus').value,
+                    date: document.getElementById('mainDate').value,
+                    cost: parseFloat(document.getElementById('mainCost').value || 0),
+                    description: document.getElementById('mainDesc').value.trim()
+                };
+                if (editingId) data.id = editingId;
+                await DatabaseManager.saveData('maintenance', data);
+                await loadData('maintenance');
+                renderMaintenanceTable();
+                hideLoading();
+                closeModal();
+            });
+            showModal('max-w-lg');
+        }
+
+        function editMaintenance(id) { openMaintenanceForm(id); }
+
+        function renderResignationsTable() {
+            const tbody = document.getElementById('resignationsTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            appState.resignations.forEach(r => {
+                const isChecked = selectedItems.resignations.has(r.id);
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="p-3 text-center admin-only-block">
+                        <input type="checkbox" class="custom-checkbox row-checkbox-resignations" value="${r.id}" ${isChecked ? 'checked' : ''} onchange="toggleItemSelection('resignations', '${r.id}', this.checked)">
+                    </td>
+                    <td class="p-3 font-bold text-slate-800">${r.personName || '-'}</td>
+                    <td class="p-3">${r.personType || '-'}</td>
+                    <td class="p-3"><span class="status-badge badge-warning">${r.status || 'طلب'}</span></td>
+                    <td class="p-3 font-mono">${r.date || '-'}</td>
+                    <td class="p-3 text-slate-600">${r.reason || '-'}</td>
+                    <td class="p-3 text-center">${renderActionButtons('resignations', r.id, r.personName)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openResignationForm(id = null) {
+            editingId = id;
+            const res = id ? appState.resignations.find(r => r.id === id) : null;
+
+            document.getElementById('modalTitle').textContent = id ? 'تعديل معاملة' : 'تسجيل إجازة أو استقالة';
+            document.getElementById('modalContent').innerHTML = `
+                <form id="resForm" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">اسم الشخص *</label>
+                        <input type="text" id="resName" value="${res?.personName || ''}" class="input-modern text-xs" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">الفئة الوظيفية</label>
+                        <input type="text" id="resType" value="${res?.personType || ''}" placeholder="سائق / مشرفة" class="input-modern text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">نوع المعاملة *</label>
+                        <select id="resStatus" class="input-modern text-xs" required>
+                            <option value="إجازة" ${res?.status === 'إجازة' ? 'selected' : ''}>إجازة</option>
+                            <option value="استقالة" ${res?.status === 'استقالة' ? 'selected' : ''}>استقالة</option>
+                            <option value="إنهاء خدمات" ${res?.status === 'إنهاء خدمات' ? 'selected' : ''}>إنهاء خدمات</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">التاريخ *</label>
+                        <input type="date" id="resDate" value="${res?.date || new Date().toISOString().split('T')[0]}" class="input-modern text-xs" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">السبب والملاحظات</label>
+                        <input type="text" id="resReason" value="${res?.reason || ''}" class="input-modern text-xs">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">إلغاء</button>
+                        <button type="submit" class="btn-muneera text-xs">حفظ</button>
+                    </div>
+                </form>
+            `;
+
+            document.getElementById('resForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                showLoading();
+                const data = {
+                    personName: document.getElementById('resName').value.trim(),
+                    personType: document.getElementById('resType').value.trim(),
+                    status: document.getElementById('resStatus').value,
+                    date: document.getElementById('resDate').value,
+                    reason: document.getElementById('resReason').value.trim()
+                };
+                if (editingId) data.id = editingId;
+                await DatabaseManager.saveData('resignations', data);
+                await loadData('resignations');
+                renderResignationsTable();
+                hideLoading();
+                closeModal();
+            });
+            showModal('max-w-lg');
+        }
+
+        function editResignations(id) { openResignationForm(id); }
+
+        function openCommentModal(section, recordId, recordName) {
+            const comments = appState.inquiries.filter(i => i.recordId === recordId);
+            let commentsHtml = comments.map(c => `
+                <div class="p-2.5 bg-slate-50 border-r-4 border-sky-600 rounded-lg text-xs">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold text-slate-800">${c.author}</span>
+                        <span class="text-[10px] text-slate-400 font-mono">${c.createdAt}</span>
+                    </div>
+                    <p class="text-slate-700 leading-relaxed">${c.text}</p>
+                </div>
+            `).join('');
+
+            if (comments.length === 0) {
+                commentsHtml = `<p class="text-xs text-slate-400 text-center py-2">لا توجد ملاحظات مسجلة على هذا السجل.</p>`;
+            }
+
+            document.getElementById('modalTitle').textContent = `💬 توجيه وملاحظات: [ ${recordName} ]`;
+            document.getElementById('modalContent').innerHTML = `
+                <div class="space-y-3">
+                    <div class="max-h-40 overflow-y-auto space-y-2 p-2 border rounded-xl">${commentsHtml}</div>
+                    <form id="commentForm" class="space-y-2">
+                        <label class="block text-xs font-bold">إضافة توجيه إداري جديد:</label>
+                        <textarea id="commentText" rows="3" class="input-modern text-xs" placeholder="اكتب الملاحظة هنا..." required></textarea>
+                        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">إغلاق</button>
+                            <button type="submit" class="btn-muneera text-xs">إرسال التوجيه</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+
+            document.getElementById('commentForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                showLoading();
+                const newComment = {
+                    section,
+                    recordId,
+                    recordName,
+                    author: SessionManager.getUsername(),
+                    role: SessionManager.getRole(),
+                    text: document.getElementById('commentText').value.trim(),
+                    createdAt: new Date().toLocaleString('ar-EG')
+                };
+                await DatabaseManager.saveData('inquiries', newComment);
+                await loadData('inquiries');
+                hideLoading();
+                closeModal();
+                NotificationManager.show('تم حفظ التوجيه الإداري بنجاح', 'success');
+            });
+            showModal('max-w-lg');
+        }
+
+        function renderManagerInquiries() {
+            const container = document.getElementById('managerInquiriesList');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (appState.inquiries.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs">لا توجد توجيهات إدارية مسجلة حتى الآن.</div>`;
+                return;
+            }
+
+            appState.inquiries.slice().reverse().forEach(inq => {
+                const div = document.createElement('div');
+                div.className = 'p-3.5 bg-slate-50 border-r-4 border-slate-900 rounded-2xl border border-slate-200';
+                div.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="bg-slate-900 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">${inq.author}</span>
+                            <span class="font-bold text-xs text-slate-800">[ ${inq.recordName} ] - قسم ${inq.section}</span>
+                        </div>
+                        <span class="text-[11px] text-slate-400 font-mono">${inq.createdAt}</span>
+                    </div>
+                    <p class="text-xs text-slate-700 bg-white p-3 rounded-xl border border-slate-200">${inq.text}</p>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function performGlobalSearch() {
+            const query = document.getElementById('globalSearch').value.toLowerCase().trim();
+            const resultsBox = document.getElementById('searchResults');
+            const resultsList = document.getElementById('searchResultsList');
+            const clearBtn = document.getElementById('clearGlobalSearch');
+
+            if (!query) {
+                resultsBox.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+            resultsList.innerHTML = '';
+            const matches = [];
+
+            appState.students.forEach(s => {
+                if ((s.name && s.name.toLowerCase().includes(query)) || (s.aysisNumber && s.aysisNumber.includes(query)) || (s.area && s.area.toLowerCase().includes(query))) {
+                    matches.push({ title: s.name, desc: `طالب - اسيس: ${s.aysisNumber || '-'} | منطقة: ${s.area || '-'}`, section: 'students' });
+                }
+            });
+
+            appState.drivers.forEach(d => {
+                if (d.name && d.name.toLowerCase().includes(query)) {
+                    matches.push({ title: d.name, desc: `سائق - تصريح: ${d.permitNumber || '-'} | منطقة: ${d.area || '-'}`, section: 'drivers' });
+                }
+            });
+
+            appState.supervisors.forEach(s => {
+                if (s.name && s.name.toLowerCase().includes(query)) {
+                    matches.push({ title: s.name, desc: `مشرفة - تصريح: ${s.permitNumber || '-'} | منطقة: ${s.area || '-'}`, section: 'supervisors' });
+                }
+            });
+
+            appState.buses.forEach(b => {
+                if (b.number && b.number.includes(query)) {
+                    matches.push({ title: `حافلة رقم ${b.number}`, desc: `شركة ${b.company || '-'}`, section: 'buses' });
+                }
+            });
+
+            if (matches.length === 0) {
+                resultsList.innerHTML = `<div class="p-2 text-xs text-slate-400 text-center">لا توجد نتائج مطابقة لبحثك</div>`;
+            } else {
+                matches.slice(0, 6).forEach(m => {
+                    const item = document.createElement('div');
+                    item.className = 'p-2 bg-slate-50 hover:bg-sky-50 rounded-xl cursor-pointer flex justify-between items-center border border-slate-200';
+                    item.innerHTML = `
+                        <div>
+                            <p class="font-bold text-xs text-slate-800">${m.title}</p>
+                            <p class="text-[11px] text-slate-500">${m.desc}</p>
+                        </div>
+                        <span class="text-xs font-bold text-sky-600">عرض <i class="fas fa-arrow-left"></i></span>
+                    `;
+                    item.onclick = () => {
+                        showSection(m.section);
+                        clearGlobalSearch();
+                    };
+                    resultsList.appendChild(item);
+                });
+            }
+
+            resultsBox.classList.remove('hidden');
+        }
+
+        function clearGlobalSearch() {
+            document.getElementById('globalSearch').value = '';
+            document.getElementById('searchResults').classList.add('hidden');
+            document.getElementById('clearGlobalSearch').classList.add('hidden');
+        }
+
+        function exportToExcel(section) {
+            try {
+                let data = JSON.parse(JSON.stringify(appState[section] || []));
+                if (data.length === 0) {
+                    NotificationManager.show('لا توجد بيانات متاحة للتصدير', 'warning');
+                    return;
+                }
+
+                const translated = data.map(item => {
+                    const res = {};
+                    if (section === 'students') {
+                        res['رقم الطالب (الاسيس)'] = item.aysisNumber || '-';
+                        res['اسم الطالب'] = item.name || '-';
+                        res['الصف'] = item.grade || '-';
+                        res['السنة الدراسية'] = item.academicYear || '-';
+                        res['الفصل الدراسي'] = item.semester || '-';
+                        res['المنطقة'] = item.area || '-';
+                        res['المشرفة'] = item.supervisorName || '-';
+                        res['السائق'] = item.driverName || '-';
+                    } else if (section === 'drivers' || section === 'supervisors') {
+                        res['رقم التصريح'] = item.permitNumber || '-';
+                        res['الاسم'] = item.name || '-';
+                        res['الهاتف'] = item.phone || '-';
+                        res['المنطقة'] = item.area || '-';
+                        res['تاريخ الانتهاء'] = item.expiryDate || '-';
+                    } else if (section === 'buses') {
+                        res['رقم الحافلة'] = item.number || '-';
+                        res['الشركة'] = item.company || '-';
+                        res['النوع'] = item.type || '-';
+                        res['رقم DOT'] = item.dotNumber || '-';
+                        res['انتهاء DOT'] = item.dotExpiryDate || '-';
+                        res['انتهاء الملكية'] = item.ownershipExpiryDate || '-';
+                    } else {
+                        Object.keys(item).forEach(k => { if(k !== 'id') res[k] = item[k]; });
+                    }
+                    return res;
+                });
+
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.json_to_sheet(translated);
+                ws['!dir'] = "rtl";
+                XLSX.utils.book_append_sheet(wb, ws, "البيانات");
+                XLSX.writeFile(wb, `مدرسة_المنيرة_${section}_${new Date().toISOString().split('T')[0]}.xlsx`);
+                NotificationManager.show('تم تصدير ملف Excel بنجاح', 'success');
+            } catch (err) {
+                NotificationManager.show('حدث خطأ أثناء التصدير', 'error');
+            }
+        }
+
+        async function importExcel(section, input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            showLoading('جاري قراءة واستيراد ملف Excel...');
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(sheet);
+
+                    for (let item of jsonData) {
+                        const mapped = {};
+                        if (section === 'students') {
+                            mapped.aysisNumber = String(item['رقم الطالب (الاسيس)'] || item['رقم الاسيس'] || item['aysisNumber'] || '');
+                            mapped.name = item['اسم الطالب'] || item['name'] || 'طالب';
+                            mapped.grade = item['الصف'] || item['grade'] || '';
+                            mapped.academicYear = item['السنة الدراسية'] || '2026-2027';
+                            mapped.semester = item['الفصل الدراسي'] || 'الفصل الدراسي الأول';
+                            mapped.area = item['المنطقة'] || '';
+                            mapped.supervisorName = item['المشرفة'] || '';
+                            mapped.driverName = item['السائق'] || '';
+                        } else {
+                            Object.assign(mapped, item);
+                        }
+                        await DatabaseManager.saveData(section, mapped);
+                    }
+
+                    await loadData(section);
+                    loadSectionData(section);
+                    updateDashboardStats();
+                    checkAndRenderExpiryAlerts();
+                    NotificationManager.show(`تم استيراد ${jsonData.length} سجل بنجاح!`, 'success');
+                } catch (err) {
+                    NotificationManager.show('خطأ في استيراد الملف', 'error');
+                } finally {
+                    hideLoading();
+                    input.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function showModal(customMaxWidth = 'max-w-lg') {
+            const dialog = document.getElementById('modalDialog');
+            dialog.className = `bg-white rounded-3xl shadow-2xl w-full border border-slate-100 overflow-hidden my-auto ${customMaxWidth}`;
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modal').classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+            document.getElementById('modal').classList.remove('flex');
+            editingId = null;
+        }
+    </script>
+</body>
+</html>
